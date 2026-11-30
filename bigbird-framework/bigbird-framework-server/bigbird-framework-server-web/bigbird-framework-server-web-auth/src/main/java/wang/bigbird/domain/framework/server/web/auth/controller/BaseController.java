@@ -13,28 +13,19 @@
 package wang.bigbird.domain.framework.server.web.auth.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
-import wang.bigbird.domain.framework.core.base.util.JsonUtils;
-import wang.bigbird.domain.framework.server.core.exception.BusinessException;
-import wang.bigbird.domain.framework.server.core.support.response.IBaseResponseStatus;
 import wang.bigbird.domain.framework.server.web.auth.base.enums.MutexTypeEnum;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.JwtAuthData;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtOrg;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtRole;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtUser;
+import wang.bigbird.domain.framework.server.web.auth.support.extractor.LoginContextExtractor;
 import wang.bigbird.domain.framework.server.web.auth.support.processor.JwtSecurityProcessor;
 import wang.bigbird.domain.framework.server.web.core.base.enums.ChannelEnum;
 import wang.bigbird.domain.framework.server.web.core.base.enums.DeviceScreenTypeEnum;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 存放控制器的公共逻辑
@@ -46,21 +37,25 @@ public class BaseController {
     @Autowired
     protected JwtSecurityProcessor jwtSecurityProcessor;
 
+    @Autowired
+    protected LoginContextExtractor loginContextExtractor;
+
+    /**
+     * 获取当前登录Access Token ID
+     *
+     * @return 当前登录Access Token ID
+     */
+    protected String loadTokenId() {
+        return loginContextExtractor.loadTokenId();
+    }
+
     /**
      * 获取当前登录用户ID
      *
      * @return 登录用户ID
      */
     protected Long loadLoginUserId() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        String credentials = (String) authentication.getCredentials();
-        return Long.valueOf(credentials.split(CommonConstants.SEPARATOR)[1]);
+        return loginContextExtractor.loadUserId();
     }
 
     /**
@@ -69,32 +64,7 @@ public class BaseController {
      * @return 登录用户所属租户ID
      */
     protected Long loadTenantId() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        String credentials = (String) authentication.getCredentials();
-        return Long.valueOf(credentials.split(CommonConstants.SEPARATOR)[2]);
-    }
-
-    /**
-     * 获取当前登录Access Token ID
-     *
-     * @return 当前登录Access Token ID
-     */
-    protected String loadTokenId() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        String credentials = (String) authentication.getCredentials();
-        return credentials.split(CommonConstants.SEPARATOR)[0];
+        return loginContextExtractor.loadTenantId();
     }
 
     /**
@@ -103,17 +73,7 @@ public class BaseController {
      * @return
      */
     protected List<JwtRole> loadLoginUserRole() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
-        List<JwtRole> roles = authorities.stream().filter(authority -> authority instanceof JwtRole)
-                .map(authority -> (JwtRole) authority).collect(Collectors.toList());
-        return roles;
+        return loginContextExtractor.loadLoginUserRole();
     }
 
     /**
@@ -122,19 +82,7 @@ public class BaseController {
      * @return
      */
     protected List<JwtOrg> loadLoginUserOrg() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        if (authentication instanceof UsernamePasswordAuthenticationToken) {
-            String authObject = (String) authentication.getPrincipal();
-            JwtUser jwtUser = JsonUtils.json2Object(authObject, JwtUser.class);
-            return jwtUser.getOrgs();
-        }
-        throw BusinessException.of(IBaseResponseStatus.FORBIDDEN_TO_OPERATION);
+        return loginContextExtractor.loadLoginUserOrg();
     }
 
     /**
@@ -143,19 +91,7 @@ public class BaseController {
      * @return
      */
     protected Map<String, Object> loadLoginUserBasicInfo() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        if (authentication instanceof UsernamePasswordAuthenticationToken) {
-            String authObject = (String) authentication.getPrincipal();
-            JwtUser jwtUser = JsonUtils.json2Object(authObject, JwtUser.class);
-            return jwtUser.getInfos();
-        }
-        throw BusinessException.of(IBaseResponseStatus.FORBIDDEN_TO_OPERATION);
+        return loginContextExtractor.loadLoginUserBasicInfo();
     }
 
     /**
@@ -164,19 +100,7 @@ public class BaseController {
      * @return
      */
     protected ChannelEnum loadLoginUserChannel() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        if (authentication instanceof UsernamePasswordAuthenticationToken) {
-            String authObject = (String) authentication.getPrincipal();
-            JwtUser jwtUser = JsonUtils.json2Object(authObject, JwtUser.class);
-            return jwtUser.getChannel();
-        }
-        throw BusinessException.of(IBaseResponseStatus.FORBIDDEN_TO_OPERATION);
+        return loginContextExtractor.loadLoginUserChannel();
     }
 
     /**
@@ -185,19 +109,7 @@ public class BaseController {
      * @return
      */
     protected DeviceScreenTypeEnum loadLoginUserDeviceScreenType() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        if (authentication instanceof UsernamePasswordAuthenticationToken) {
-            String authObject = (String) authentication.getPrincipal();
-            JwtUser jwtUser = JsonUtils.json2Object(authObject, JwtUser.class);
-            return jwtUser.getDeviceScreenType();
-        }
-        throw BusinessException.of(IBaseResponseStatus.FORBIDDEN_TO_OPERATION);
+        return loginContextExtractor.loadLoginUserDeviceScreenType();
     }
 
     /**
@@ -206,18 +118,7 @@ public class BaseController {
      * @return
      */
     protected JwtAuthData loadLoginUserJwtAuthData() {
-        if (!jwtSecurityProcessor.isEnableJwtSecurity()) {
-            return null;
-        }
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof AnonymousAuthenticationToken) {
-            throw BusinessException.of(IBaseResponseStatus.USER_NOT_LOGIN);
-        }
-        if (authentication instanceof UsernamePasswordAuthenticationToken) {
-            String authObject = (String) authentication.getPrincipal();
-            return JsonUtils.json2Object(authObject, JwtAuthData.class);
-        }
-        throw BusinessException.of(IBaseResponseStatus.FORBIDDEN_TO_OPERATION);
+        return loginContextExtractor.loadLoginUserJwtAuthData();
     }
 
     /**
@@ -227,20 +128,11 @@ public class BaseController {
      * @param mutexTypeEnum 登录互斥类型
      */
     protected void logout(String appKey, MutexTypeEnum mutexTypeEnum) {
-        if (jwtSecurityProcessor.isEnableJwtSecurity()) {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication instanceof UsernamePasswordAuthenticationToken) {
-                String authObject = (String) authentication.getPrincipal();
-                JwtUser jwtUser = JsonUtils.json2Object(authObject, JwtUser.class);
-                String credentials = (String) authentication.getCredentials();
-                String accessTokenId = credentials.split(CommonConstants.SEPARATOR)[0];
-                ChannelEnum channel = jwtUser.getChannel();
-                if (mutexTypeEnum.isIgnoreChannel()) {
-                    // 不考虑渠道，那么把渠道值修正为忽略，以便统一标识
-                    channel = ChannelEnum.IGNORE;
-                }
-                jwtSecurityProcessor.logout(appKey, channel, jwtUser.getType(), jwtUser.getId(), accessTokenId);
-            }
+        if (loginContextExtractor.isJwtEnabled() && loginContextExtractor.isAuthenticated()) {
+            JwtUser jwtUser = loginContextExtractor.loadLoginUser();
+            String accessTokenId = loginContextExtractor.loadTokenId();
+            ChannelEnum channel = mutexTypeEnum.isIgnoreChannel() ? ChannelEnum.IGNORE : jwtUser.getChannel();
+            jwtSecurityProcessor.logout(appKey, channel, jwtUser.getType(), jwtUser.getId(), accessTokenId);
         }
         SecurityContextHolder.clearContext();
     }
