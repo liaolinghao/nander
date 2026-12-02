@@ -23,6 +23,7 @@ public enum DeviceScreenTypeEnum implements ValuedEnum<String> {
 
     STD("std", "标准屏"),
     SMALL("small", "小屏"),
+    DSJ("dsj", "执法记录仪"),
     UNSPECIFIED("unspecified", "未定义类型"),
     UNKNOW("unknow", "未知类型");
 
