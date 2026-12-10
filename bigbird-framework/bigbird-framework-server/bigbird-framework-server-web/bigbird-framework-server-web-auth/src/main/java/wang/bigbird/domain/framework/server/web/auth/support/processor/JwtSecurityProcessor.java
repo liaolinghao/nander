@@ -27,6 +27,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
+import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
 import wang.bigbird.domain.framework.core.base.tool.Coder;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.core.base.util.DateUtils;
@@ -47,7 +48,6 @@ import wang.bigbird.domain.framework.server.web.auth.exception.DisposedJwtExcept
 import wang.bigbird.domain.framework.server.web.auth.service.base.IAppKeyAndSecretLoaderService;
 import wang.bigbird.domain.framework.server.web.auth.service.base.IAppSecretLoaderService;
 import wang.bigbird.domain.framework.server.web.auth.service.base.INonStandardJwtParserService;
-import wang.bigbird.domain.framework.server.web.core.base.enums.ChannelEnum;
 
 import java.security.Key;
 import java.util.ArrayList;

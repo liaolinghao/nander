@@ -14,8 +14,8 @@ package wang.bigbird.domain.framework.server.web.auth.domain.pojo;
 
 import lombok.Data;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import wang.bigbird.domain.framework.server.web.core.base.enums.ChannelEnum;
-import wang.bigbird.domain.framework.server.web.core.base.enums.DeviceScreenTypeEnum;
+import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
+import wang.bigbird.domain.framework.core.base.enums.DeviceScreenTypeEnum;
 
 import java.io.Serializable;
 import java.util.List;

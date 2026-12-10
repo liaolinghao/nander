@@ -14,6 +14,8 @@ package wang.bigbird.domain.framework.server.web.auth.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
+import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
+import wang.bigbird.domain.framework.core.base.enums.DeviceScreenTypeEnum;
 import wang.bigbird.domain.framework.server.web.auth.base.enums.MutexTypeEnum;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.JwtAuthData;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtOrg;
@@ -21,8 +23,6 @@ import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtRole;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtUser;
 import wang.bigbird.domain.framework.server.web.auth.support.extractor.LoginContextExtractor;
 import wang.bigbird.domain.framework.server.web.auth.support.processor.JwtSecurityProcessor;
-import wang.bigbird.domain.framework.server.web.core.base.enums.ChannelEnum;
-import wang.bigbird.domain.framework.server.web.core.base.enums.DeviceScreenTypeEnum;
 
 import java.util.List;
 import java.util.Map;

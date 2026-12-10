@@ -22,6 +22,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
+import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
+import wang.bigbird.domain.framework.core.base.enums.DeviceScreenTypeEnum;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.core.base.util.JsonUtils;
 import wang.bigbird.domain.framework.server.core.exception.BusinessException;
@@ -31,8 +33,6 @@ import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtOrg;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtRole;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtUser;
 import wang.bigbird.domain.framework.server.web.auth.support.processor.JwtSecurityProcessor;
-import wang.bigbird.domain.framework.server.web.core.base.enums.ChannelEnum;
-import wang.bigbird.domain.framework.server.web.core.base.enums.DeviceScreenTypeEnum;
 
 import java.util.Collection;
 import java.util.List;
