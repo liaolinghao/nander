@@ -25,6 +25,7 @@ import java.util.*;
  * 项目主页：http://dozer.sourceforge.net/dependencies.html
  * <p>
  * 映射配置，可在对应bean字段上加注解 @Mapping("字段名")，即可完成变量名的转换
+ * 备注：Dozer是按声明类型做映射的框架，不适合Object类型的字段转换，会导致字段值丢失
  *
  * @author Bigbird
  */
