@@ -26,7 +26,7 @@ import wang.bigbird.domain.framework.server.core.exception.BusinessException;
 import wang.bigbird.domain.framework.server.core.support.annotation.DataScopeCheck;
 import wang.bigbird.domain.framework.server.core.support.annotation.TargetId;
 import wang.bigbird.domain.framework.server.core.support.response.IBaseResponseStatus;
-import wang.bigbird.domain.framework.server.core.support.validator.DataScopeValidator;
+import wang.bigbird.domain.framework.server.core.support.validator.IDataScopeValidator;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -45,15 +45,15 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class DataScopeAop {
 
-    private final Map<ResourceTypeEnum, DataScopeValidator> validatorMap;
+    private final Map<ResourceTypeEnum, IDataScopeValidator> validatorMap;
 
     /**
      * Method -> 解析后的注解元信息；无注解的方法不缓存
      */
     private final Map<Method, AnnotationMeta> metaCache = new ConcurrentHashMap<>();
 
-    public DataScopeAop(List<DataScopeValidator> validators) {
-        this.validatorMap = CollectionUtils.toMapByKey(validators, DataScopeValidator::type);
+    public DataScopeAop(List<IDataScopeValidator> validators) {
+        this.validatorMap = CollectionUtils.toMapByKey(validators, IDataScopeValidator::type);
     }
 
     /**
@@ -76,7 +76,7 @@ public class DataScopeAop {
             return pjp.proceed();
         }
         for (DataScopeCheck check : meta.checks) {
-            DataScopeValidator validator = validatorMap.get(check.type());
+            IDataScopeValidator validator = validatorMap.get(check.type());
             if (validator == null) {
                 throw new IllegalStateException(
                         "No ScopeValidator registered for resource type " + check.type());

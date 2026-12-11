@@ -8,7 +8,7 @@
 
 3、提供了实现自定义签名算法的接口签名工具类（见SignatureUtils）。
 
-4、提供了数据范围校验注解@DataScopeCheck，服务通过实现DataScopeValidator接口完成具体校验逻辑。
+4、提供了数据范围校验注解@DataScopeCheck，服务通过实现IDataScopeValidator接口完成具体校验逻辑。
 
 ## 配置
 

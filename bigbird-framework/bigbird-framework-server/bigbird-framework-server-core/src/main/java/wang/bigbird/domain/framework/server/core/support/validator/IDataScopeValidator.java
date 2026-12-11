@@ -22,7 +22,7 @@ import java.util.Set;
  *
  * @author Bigbird
  */
-public interface DataScopeValidator {
+public interface IDataScopeValidator {
 
     /**
      * 数据范围校验对应的数据资源类型

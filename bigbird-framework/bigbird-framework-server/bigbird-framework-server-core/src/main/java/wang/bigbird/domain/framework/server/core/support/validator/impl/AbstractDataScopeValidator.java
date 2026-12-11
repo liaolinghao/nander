@@ -14,7 +14,7 @@ package wang.bigbird.domain.framework.server.core.support.validator.impl;
 
 import wang.bigbird.domain.framework.server.core.base.util.OperatorUtils;
 import wang.bigbird.domain.framework.server.core.domain.pojo.Operator;
-import wang.bigbird.domain.framework.server.core.support.validator.DataScopeValidator;
+import wang.bigbird.domain.framework.server.core.support.validator.IDataScopeValidator;
 
 import java.util.Set;
 
@@ -23,7 +23,7 @@ import java.util.Set;
  *
  * @author Bigbird
  */
-public abstract class AbstractDataScopeValidator implements DataScopeValidator {
+public abstract class AbstractDataScopeValidator implements IDataScopeValidator {
 
     @Override
     public boolean inScope(Operator operator, Set<Long> targetIds) {
