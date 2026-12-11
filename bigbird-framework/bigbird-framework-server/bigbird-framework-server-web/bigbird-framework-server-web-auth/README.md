@@ -32,6 +32,8 @@ IAppKeyAndSecretLoaderService：可通过实现该接口的服务组件来完成
 
 6、提供了用于Controller类方法上的审计日志注解@AuditLog(platform = "xxx", module = "xxx", description = "xxx", mode = x)，具体服务通过提供继承BaseAuditAop的自定义切面器并实现processAuditLog方法完成审计日志的处理。
 
+7、提供了用于Controller类方法或者参数（Operator operator）上的操作者注解@OperatorContext，自动从JWT中解析出当前登录的操作者信息用于后续数据越权控制。
+
 ## 权限表达式说明
 
 ```
