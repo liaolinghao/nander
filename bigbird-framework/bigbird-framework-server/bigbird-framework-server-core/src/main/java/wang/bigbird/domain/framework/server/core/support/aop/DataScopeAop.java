@@ -25,6 +25,7 @@ import wang.bigbird.domain.framework.server.core.domain.pojo.Operator;
 import wang.bigbird.domain.framework.server.core.exception.BusinessException;
 import wang.bigbird.domain.framework.server.core.support.annotation.DataScopeCheck;
 import wang.bigbird.domain.framework.server.core.support.annotation.TargetId;
+import wang.bigbird.domain.framework.server.core.support.holder.OperatorContextHolder;
 import wang.bigbird.domain.framework.server.core.support.response.IBaseResponseStatus;
 import wang.bigbird.domain.framework.server.core.support.validator.IDataScopeValidator;
 
@@ -69,7 +70,7 @@ public class DataScopeAop {
             return pjp.proceed();
         }
         Object[] args = pjp.getArgs();
-        Operator operator = findContext(args);
+        Operator operator = OperatorContextHolder.get();
         if (!OperatorUtils.isComplete(operator)) {
             // 上下文缺失时放行，兼容内部调用、定时任务等不带上下文的场景。
             // 若希望严格拒绝，把这里改为抛 BusinessException 即可。
@@ -170,15 +171,6 @@ public class DataScopeAop {
             }
         }
         return map;
-    }
-
-    private Operator findContext(Object[] args) {
-        for (Object arg : args) {
-            if (arg instanceof Operator) {
-                return (Operator) arg;
-            }
-        }
-        return null;
     }
 
     private Set<Long> toTargetIds(Object raw, Method method, String paramName) {

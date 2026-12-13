@@ -1,0 +1,2 @@
+operatorConsumerFilter=wang.bigbird.domain.framework.server.rpc.core.support.filter.OperatorConsumerFilter
+operatorContextFilter=wang.bigbird.domain.framework.server.rpc.core.support.filter.OperatorContextFilter

@@ -14,8 +14,11 @@ package wang.bigbird.domain.framework.server.web.auth.config.configuration;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import wang.bigbird.domain.framework.server.web.auth.support.extractor.LoginContextExtractor;
+import wang.bigbird.domain.framework.server.web.auth.support.interceptor.OperatorContextInterceptor;
+import wang.bigbird.domain.framework.server.web.auth.support.processor.JwtSecurityProcessor;
 import wang.bigbird.domain.framework.server.web.auth.support.resolver.OperatorContextResolver;
 
 import javax.annotation.Resource;
@@ -31,10 +34,19 @@ public class AuthConfiguration implements WebMvcConfigurer {
 
     @Resource
     private LoginContextExtractor loginContextExtractor;
+    @Resource
+    private JwtSecurityProcessor jwtSecurityProcessor;
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new OperatorContextResolver(loginContextExtractor));
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new OperatorContextInterceptor(loginContextExtractor))
+                .addPathPatterns("/**")
+                .excludePathPatterns(jwtSecurityProcessor.getWithoutJwtSecurityApi());
     }
 
 }
