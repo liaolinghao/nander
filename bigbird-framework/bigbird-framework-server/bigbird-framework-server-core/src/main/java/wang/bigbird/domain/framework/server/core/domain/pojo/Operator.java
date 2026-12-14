@@ -40,4 +40,6 @@ public class Operator implements Serializable {
 
     private DeviceScreenTypeEnum deviceScreenTypeEnum;
 
+    private String type;
+
 }

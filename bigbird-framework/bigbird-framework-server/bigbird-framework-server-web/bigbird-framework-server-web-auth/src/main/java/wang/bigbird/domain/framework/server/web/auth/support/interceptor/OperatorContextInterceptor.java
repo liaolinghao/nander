@@ -45,9 +45,10 @@ public class OperatorContextInterceptor implements HandlerInterceptor {
         Operator operator = new Operator(
                 appKey,
                 loginContextExtractor.loadTenantId(),
-                loginContextExtractor.loadUserId(),
-                loginContextExtractor.loadLoginUserChannel(),
-                loginContextExtractor.loadLoginUserDeviceScreenType()
+                loginContextExtractor.loadAuthId(),
+                loginContextExtractor.loadLoginChannel(),
+                loginContextExtractor.loadLoginDeviceScreenType(),
+                loginContextExtractor.loadJwtAuthType()
         );
         OperatorContextHolder.set(operator);
         return true;

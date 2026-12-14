@@ -16,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
@@ -24,8 +23,8 @@ import org.springframework.web.context.request.RequestContextHolder;
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
 import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
 import wang.bigbird.domain.framework.core.base.enums.DeviceScreenTypeEnum;
-import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.core.base.util.JsonUtils;
+import wang.bigbird.domain.framework.core.base.util.StringUtils;
 import wang.bigbird.domain.framework.server.core.exception.BusinessException;
 import wang.bigbird.domain.framework.server.core.support.response.IBaseResponseStatus;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.JwtAuthData;
@@ -34,7 +33,6 @@ import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtRole;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtUser;
 import wang.bigbird.domain.framework.server.web.auth.support.processor.JwtSecurityProcessor;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -52,10 +50,10 @@ public class LoginContextExtractor {
     private static final String CTX_ATTR = LoginContextExtractor.class.getName() + ".LOGIN_CONTEXT";
 
     /**
-     * credentials 结构：tokenId|userId|tenantId
+     * credentials 结构：tokenId|authId|tenantId
      */
     private static final int IDX_TOKEN_ID = 0;
-    private static final int IDX_USER_ID = 1;
+    private static final int IDX_AUTH_ID = 1;
     private static final int IDX_TENANT_ID = 2;
     private static final int MIN_PARTS = 3;
 
@@ -81,21 +79,63 @@ public class LoginContextExtractor {
     }
 
     /**
+     * 是否用户认证
+     *
+     * @return 是否用户认证
+     */
+    public boolean isUserAuthenticated() {
+        return isAuthenticated() && JwtAuthData.USER.equals(loadJwtAuthData().getType());
+    }
+
+    /**
+     * 是否应用认证
+     *
+     * @return 是否应用认证
+     */
+    public boolean isClientAuthenticated() {
+        return isAuthenticated() && JwtAuthData.CLIENT.equals(loadJwtAuthData().getType());
+    }
+
+    /**
+     * 是否设备认证
+     *
+     * @return 是否设备认证
+     */
+    public boolean isDeviceAuthenticated() {
+        return isAuthenticated() && JwtAuthData.DEVICE.equals(loadJwtAuthData().getType());
+    }
+
+    /**
+     * 获取jwt对应的登录实体权限基础数据
+     *
+     * @return 登录实体权限基础数据
+     */
+    public JwtAuthData loadJwtAuthData() {
+        return isAuthenticated() ? context().jwtAuthData() : null;
+    }
+
+    /**
      * 获取jwt对应的tokenId
      *
      * @return tokenId
      */
     public String loadTokenId() {
-        return isJwtEnabled() ? context().credentialPart(IDX_TOKEN_ID) : null;
+        return isAuthenticated() ? context().credentialPart(IDX_TOKEN_ID) : null;
     }
 
     /**
-     * 获取jwt对应的userId
+     * 获取jwt对应的authId
      *
-     * @return userId
+     * @return authId
      */
-    public Long loadUserId() {
-        return isJwtEnabled() ? Long.valueOf(context().credentialPart(IDX_USER_ID)) : null;
+    public Long loadAuthId() {
+        if (isAuthenticated()) {
+            String authId = context().credentialPart(IDX_AUTH_ID);
+            if (StringUtils.isNumeric(authId)) {
+                return Long.valueOf(authId);
+            }
+        }
+        return null;
     }
 
     /**
@@ -104,7 +144,37 @@ public class LoginContextExtractor {
      * @return tenantId
      */
     public Long loadTenantId() {
-        return isJwtEnabled() ? Long.valueOf(context().credentialPart(IDX_TENANT_ID)) : null;
+        return isAuthenticated() ? Long.valueOf(context().credentialPart(IDX_TENANT_ID)) : null;
+    }
+
+    /**
+     * 获取jwt对应的登录渠道
+     *
+     * @return 登录渠道
+     */
+    public ChannelEnum loadLoginChannel() {
+        JwtAuthData jwtAuthData = loadJwtAuthData();
+        return jwtAuthData != null ? jwtAuthData.getChannel() : null;
+    }
+
+    /**
+     * 获取jwt对应的登录设备屏幕类型
+     *
+     * @return 登录设备屏幕类型
+     */
+    public DeviceScreenTypeEnum loadLoginDeviceScreenType() {
+        JwtAuthData jwtAuthData = loadJwtAuthData();
+        return jwtAuthData != null ? jwtAuthData.getDeviceScreenType() : null;
+    }
+
+    /**
+     * 获取jwt对应的登录实体类型
+     *
+     * @return 登录实体类型
+     */
+    public String loadJwtAuthType() {
+        JwtAuthData jwtAuthData = loadJwtAuthData();
+        return jwtAuthData != null ? jwtAuthData.getType() : null;
     }
 
     /**
@@ -113,16 +183,7 @@ public class LoginContextExtractor {
      * @return 登录用户
      */
     public JwtUser loadLoginUser() {
-        return isJwtEnabled() ? context().jwtUser() : null;
-    }
-
-    /**
-     * 获取jwt对应的登录用户归属的组织
-     *
-     * @return 登录用户归属的组织
-     */
-    public List<JwtOrg> loadLoginUserOrg() {
-        return isJwtEnabled() ? context().jwtUser().getOrgs() : null;
+        return isUserAuthenticated() ? context().jwtUser() : null;
     }
 
     /**
@@ -131,34 +192,18 @@ public class LoginContextExtractor {
      * @return 登录用户基本信息
      */
     public Map<String, Object> loadLoginUserBasicInfo() {
-        return isJwtEnabled() ? context().jwtUser().getInfos() : null;
+        JwtUser jwtUser = loadLoginUser();
+        return jwtUser != null ? jwtUser.getInfos() : null;
     }
 
     /**
-     * 获取jwt对应的登录渠道
+     * 获取jwt对应的登录用户归属的组织
      *
-     * @return 登录渠道
+     * @return 登录用户归属的组织
      */
-    public ChannelEnum loadLoginUserChannel() {
-        return isJwtEnabled() ? context().jwtUser().getChannel() : null;
-    }
-
-    /**
-     * 获取jwt对应的登录设备屏幕类型
-     *
-     * @return 登录设备屏幕类型
-     */
-    public DeviceScreenTypeEnum loadLoginUserDeviceScreenType() {
-        return isJwtEnabled() ? context().jwtUser().getDeviceScreenType() : null;
-    }
-
-    /**
-     * 获取jwt对应的登录用户权限基础数据
-     *
-     * @return 登录用户权限基础数据
-     */
-    public JwtAuthData loadLoginUserJwtAuthData() {
-        return isJwtEnabled() ? context().jwtAuthData() : null;
+    public List<JwtOrg> loadLoginUserOrg() {
+        JwtUser jwtUser = loadLoginUser();
+        return jwtUser != null ? jwtUser.getOrgs() : null;
     }
 
     /**
@@ -167,16 +212,8 @@ public class LoginContextExtractor {
      * @return 登录用户角色
      */
     public List<JwtRole> loadLoginUserRole() {
-        if (!isJwtEnabled()) {
-            return null;
-        }
-        Collection<? extends GrantedAuthority> authorities = requireAuthentication().getAuthorities();
-        return CollectionUtils.convertToList(authorities, authority -> {
-            if (authority instanceof JwtRole) {
-                return (JwtRole) authority;
-            }
-            return null;
-        });
+        JwtUser jwtUser = loadLoginUser();
+        return jwtUser != null ? jwtUser.getRoles() : null;
     }
 
     private Authentication currentAuthentication() {

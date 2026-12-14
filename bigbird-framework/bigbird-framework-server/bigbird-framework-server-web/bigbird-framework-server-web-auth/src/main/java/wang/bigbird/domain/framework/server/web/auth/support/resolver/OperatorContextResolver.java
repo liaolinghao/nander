@@ -48,7 +48,7 @@ public class OperatorContextResolver implements HandlerMethodArgumentResolver {
     @Override
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer, NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
         String appKey = webRequest.getHeader(HEADER_APP_KEY);
-        return new Operator(appKey, loginContextExtractor.loadTenantId(), loginContextExtractor.loadUserId(), loginContextExtractor.loadLoginUserChannel(), loginContextExtractor.loadLoginUserDeviceScreenType());
+        return new Operator(appKey, loginContextExtractor.loadTenantId(), loginContextExtractor.loadAuthId(), loginContextExtractor.loadLoginChannel(), loginContextExtractor.loadLoginDeviceScreenType(),loginContextExtractor.loadJwtAuthType());
     }
 
 }

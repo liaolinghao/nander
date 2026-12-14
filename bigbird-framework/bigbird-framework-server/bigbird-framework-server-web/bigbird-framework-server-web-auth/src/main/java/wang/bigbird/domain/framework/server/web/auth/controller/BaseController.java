@@ -20,7 +20,6 @@ import wang.bigbird.domain.framework.server.web.auth.base.enums.MutexTypeEnum;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.JwtAuthData;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtOrg;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtRole;
-import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtUser;
 import wang.bigbird.domain.framework.server.web.auth.support.extractor.LoginContextExtractor;
 import wang.bigbird.domain.framework.server.web.auth.support.processor.JwtSecurityProcessor;
 
@@ -41,6 +40,15 @@ public class BaseController {
     protected LoginContextExtractor loginContextExtractor;
 
     /**
+     * 获取登录实体权限基础数据
+     *
+     * @return 登录实体权限基础数据
+     */
+    protected JwtAuthData loadJwtAuthData() {
+        return loginContextExtractor.loadJwtAuthData();
+    }
+
+    /**
      * 获取当前登录Access Token ID
      *
      * @return 当前登录Access Token ID
@@ -50,75 +58,66 @@ public class BaseController {
     }
 
     /**
-     * 获取当前登录用户ID
+     * 获取当前认证实体ID
      *
-     * @return 登录用户ID
+     * @return 认证实体ID
      */
-    protected Long loadLoginUserId() {
-        return loginContextExtractor.loadUserId();
+    protected Long loadAuthId() {
+        return loginContextExtractor.loadAuthId();
     }
 
     /**
-     * 获取当前登录用户所属租户ID
+     * 获取当前认证实体所属租户ID
      *
-     * @return 登录用户所属租户ID
+     * @return 认证实体所属租户ID
      */
     protected Long loadTenantId() {
         return loginContextExtractor.loadTenantId();
     }
 
     /**
-     * 获取当前登录用户角色
+     * 获取登录渠道
      *
-     * @return
+     * @return 登录渠道
      */
-    protected List<JwtRole> loadLoginUserRole() {
-        return loginContextExtractor.loadLoginUserRole();
+    protected ChannelEnum loadLoginChannel() {
+        return loginContextExtractor.loadLoginChannel();
     }
 
     /**
-     * 获取当前登录用户组织
+     * 获取登录设备屏幕类型
      *
-     * @return
+     * @return 登录设备屏幕类型
      */
-    protected List<JwtOrg> loadLoginUserOrg() {
-        return loginContextExtractor.loadLoginUserOrg();
+    protected DeviceScreenTypeEnum loadLoginDeviceScreenType() {
+        return loginContextExtractor.loadLoginDeviceScreenType();
     }
 
     /**
      * 获取登录用户基本信息
      *
-     * @return
+     * @return 登录用户基本信息
      */
     protected Map<String, Object> loadLoginUserBasicInfo() {
         return loginContextExtractor.loadLoginUserBasicInfo();
     }
 
     /**
-     * 获取登录用户渠道
+     * 获取登录用户组织
      *
-     * @return
+     * @return 登录用户组织
      */
-    protected ChannelEnum loadLoginUserChannel() {
-        return loginContextExtractor.loadLoginUserChannel();
+    protected List<JwtOrg> loadLoginUserOrg() {
+        return loginContextExtractor.loadLoginUserOrg();
     }
 
     /**
-     * 获取登录用户设备屏幕类型
+     * 获取登录用户角色
      *
-     * @return
+     * @return 登录用户角色
      */
-    protected DeviceScreenTypeEnum loadLoginUserDeviceScreenType() {
-        return loginContextExtractor.loadLoginUserDeviceScreenType();
-    }
-
-    /**
-     * 获取登录用户信息实体
-     *
-     * @return
-     */
-    protected JwtAuthData loadLoginUserJwtAuthData() {
-        return loginContextExtractor.loadLoginUserJwtAuthData();
+    protected List<JwtRole> loadLoginUserRole() {
+        return loginContextExtractor.loadLoginUserRole();
     }
 
     /**
@@ -128,11 +127,11 @@ public class BaseController {
      * @param mutexTypeEnum 登录互斥类型
      */
     protected void logout(String appKey, MutexTypeEnum mutexTypeEnum) {
-        if (loginContextExtractor.isJwtEnabled() && loginContextExtractor.isAuthenticated()) {
-            JwtUser jwtUser = loginContextExtractor.loadLoginUser();
+        if (loginContextExtractor.isAuthenticated()) {
+            JwtAuthData jwtAuthData = loginContextExtractor.loadJwtAuthData();
             String accessTokenId = loginContextExtractor.loadTokenId();
-            ChannelEnum channel = mutexTypeEnum.isIgnoreChannel() ? ChannelEnum.IGNORE : jwtUser.getChannel();
-            jwtSecurityProcessor.logout(appKey, channel, jwtUser.getType(), jwtUser.getId(), accessTokenId);
+            ChannelEnum channel = mutexTypeEnum.isIgnoreChannel() ? ChannelEnum.IGNORE : jwtAuthData.getChannel();
+            jwtSecurityProcessor.logout(appKey, channel, jwtAuthData.getType(), jwtAuthData.getId(), accessTokenId);
         }
         SecurityContextHolder.clearContext();
     }
