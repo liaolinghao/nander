@@ -35,17 +35,21 @@ public interface IDataScopeValidator {
      * 判断目标数据是否在操作者权限范围内
      *
      * @param operator  操作者信息
+     * @param appKey    应用键
+     * @param tenantId  租户ID
      * @param targetIds 目标数据资源ID集合
      * @return 目标数据是否在操作者权限范围内
      */
-    boolean inScope(Operator operator, Set<Long> targetIds);
+    boolean inScope(Operator operator, String appKey, Long tenantId, Set<Long> targetIds);
 
     /**
      * 检查目标数据是否在操作者权限范围内，如果不在权限范围内就抛出异常
      *
      * @param operator  操作者信息
+     * @param appKey    应用键
+     * @param tenantId  租户ID
      * @param targetObj 目标数据
      */
-    void checkScope(Operator operator, Object targetObj);
+    void checkScope(Operator operator, String appKey, Long tenantId, Object targetObj);
 
 }

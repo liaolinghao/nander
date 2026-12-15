@@ -26,24 +26,24 @@ import java.util.Set;
 public abstract class AbstractDataScopeValidator implements IDataScopeValidator {
 
     @Override
-    public boolean inScope(Operator operator, Set<Long> targetIds) {
+    public boolean inScope(Operator operator, String appKey, Long tenantId, Set<Long> targetIds) {
         if (!OperatorUtils.isComplete(operator)) {
             // 操作者信息不完整就放行
             return true;
         }
-        return doInScope(operator, targetIds);
+        return doInScope(operator, appKey, tenantId, targetIds);
     }
 
     @Override
-    public void checkScope(Operator operator, Object targetObj) {
+    public void checkScope(Operator operator, String appKey, Long tenantId, Object targetObj) {
         if (targetObj == null) {
             return;
         }
-        doCheckScope(operator, targetObj);
+        doCheckScope(operator, appKey, tenantId, targetObj);
     }
 
-    protected abstract boolean doInScope(Operator operator, Set<Long> targetIds);
+    protected abstract boolean doInScope(Operator operator, String appKey, Long tenantId, Set<Long> targetIds);
 
-    protected abstract void doCheckScope(Operator operator, Object targetObj);
+    protected abstract void doCheckScope(Operator operator, String appKey, Long tenantId, Object targetObj);
 
 }
