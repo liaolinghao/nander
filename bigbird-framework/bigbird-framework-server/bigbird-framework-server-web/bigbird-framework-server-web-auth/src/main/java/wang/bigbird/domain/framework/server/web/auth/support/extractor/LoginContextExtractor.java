@@ -12,10 +12,13 @@
  */
 package wang.bigbird.domain.framework.server.web.auth.support.extractor;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
@@ -27,6 +30,7 @@ import wang.bigbird.domain.framework.core.base.util.JsonUtils;
 import wang.bigbird.domain.framework.core.base.util.StringUtils;
 import wang.bigbird.domain.framework.server.core.exception.BusinessException;
 import wang.bigbird.domain.framework.server.core.support.response.IBaseResponseStatus;
+import wang.bigbird.domain.framework.server.web.auth.base.tool.SimpleGrantedAuthorityDeserializer;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.JwtAuthData;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtOrg;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.user.JwtRole;
@@ -48,6 +52,19 @@ public class LoginContextExtractor {
      * 请求级缓存键
      */
     private static final String CTX_ATTR = LoginContextExtractor.class.getName() + ".LOGIN_CONTEXT";
+
+    /**
+     * JwtAuthData专用转换器：注册SimpleGrantedAuthority自定义反序列化器，
+     * SimpleGrantedAuthority无默认构造器，默认转换器无法反序列化
+     */
+    private static final ObjectMapper JWT_AUTH_DATA_MAPPER = buildJwtAuthDataMapper();
+
+    private static ObjectMapper buildJwtAuthDataMapper() {
+        ObjectMapper mapper = JsonUtils.getRegisterMapper();
+        mapper.registerModule(new SimpleModule().addDeserializer(
+                SimpleGrantedAuthority.class, new SimpleGrantedAuthorityDeserializer()));
+        return mapper;
+    }
 
     /**
      * credentials 结构：tokenId|authId|tenantId
@@ -294,7 +311,7 @@ public class LoginContextExtractor {
 
         JwtUser jwtUser() {
             if (!jwtUserResolved) {
-                jwtUser = JsonUtils.json2Object(requirePrincipalJson(), JwtUser.class);
+                jwtUser = JsonUtils.json2Object(requirePrincipalJson(), JwtUser.class, JWT_AUTH_DATA_MAPPER);
                 jwtUserResolved = true;
             }
             return jwtUser;
@@ -302,7 +319,7 @@ public class LoginContextExtractor {
 
         JwtAuthData jwtAuthData() {
             if (!jwtAuthDataResolved) {
-                jwtAuthData = JsonUtils.json2Object(requirePrincipalJson(), JwtAuthData.class);
+                jwtAuthData = JsonUtils.json2Object(requirePrincipalJson(), JwtAuthData.class, JWT_AUTH_DATA_MAPPER);
                 jwtAuthDataResolved = true;
             }
             return jwtAuthData;
