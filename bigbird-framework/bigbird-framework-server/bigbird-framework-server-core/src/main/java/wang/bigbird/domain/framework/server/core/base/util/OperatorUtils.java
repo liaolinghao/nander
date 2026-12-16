@@ -12,6 +12,7 @@
  */
 package wang.bigbird.domain.framework.server.core.base.util;
 
+import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.core.base.util.StringUtils;
 import wang.bigbird.domain.framework.server.core.domain.pojo.Operator;
 
@@ -39,6 +40,45 @@ public class OperatorUtils {
             return false;
         }
         return true;
+    }
+
+    /**
+     * 判断操作者是否是用户
+     *
+     * @param operator
+     * @return
+     */
+    public static boolean isUser(Operator operator) {
+        if (isComplete(operator)) {
+            return AuthPrincipalTypeEnum.USER == AuthPrincipalTypeEnum.getInstanceByCode(operator.getType());
+        }
+        return false;
+    }
+
+    /**
+     * 判断操作者是否是设备
+     *
+     * @param operator
+     * @return
+     */
+    public static boolean isDevice(Operator operator) {
+        if (isComplete(operator)) {
+            return AuthPrincipalTypeEnum.DEVICE == AuthPrincipalTypeEnum.getInstanceByCode(operator.getType());
+        }
+        return false;
+    }
+
+    /**
+     * 判断操作者是否是应用
+     *
+     * @param operator
+     * @return
+     */
+    public static boolean isClient(Operator operator) {
+        if (isComplete(operator)) {
+            return AuthPrincipalTypeEnum.CLIENT == AuthPrincipalTypeEnum.getInstanceByCode(operator.getType());
+        }
+        return false;
     }
 
 }

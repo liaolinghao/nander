@@ -15,7 +15,6 @@ package wang.bigbird.domain.framework.server.core.domain.pojo;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
 import wang.bigbird.domain.framework.core.base.enums.DeviceScreenTypeEnum;
 
@@ -42,17 +41,5 @@ public class Operator implements Serializable {
     private DeviceScreenTypeEnum deviceScreenTypeEnum;
 
     private String type;
-
-    public boolean isUser() {
-        return AuthPrincipalTypeEnum.USER == AuthPrincipalTypeEnum.getInstanceByCode(type);
-    }
-
-    public boolean isDevice() {
-        return AuthPrincipalTypeEnum.DEVICE == AuthPrincipalTypeEnum.getInstanceByCode(type);
-    }
-
-    public boolean isClient() {
-        return AuthPrincipalTypeEnum.CLIENT == AuthPrincipalTypeEnum.getInstanceByCode(type);
-    }
 
 }
