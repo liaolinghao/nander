@@ -24,6 +24,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
+import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
 import wang.bigbird.domain.framework.core.base.enums.DeviceScreenTypeEnum;
 import wang.bigbird.domain.framework.core.base.util.JsonUtils;
@@ -101,7 +102,7 @@ public class LoginContextExtractor {
      * @return 是否用户认证
      */
     public boolean isUserAuthenticated() {
-        return isAuthenticated() && JwtAuthData.USER.equals(loadJwtAuthData().getType());
+        return isAuthenticated() && AuthPrincipalTypeEnum.USER == (AuthPrincipalTypeEnum.getInstanceByCode(loadJwtAuthData().getType()));
     }
 
     /**
@@ -110,7 +111,7 @@ public class LoginContextExtractor {
      * @return 是否应用认证
      */
     public boolean isClientAuthenticated() {
-        return isAuthenticated() && JwtAuthData.CLIENT.equals(loadJwtAuthData().getType());
+        return isAuthenticated() && AuthPrincipalTypeEnum.CLIENT == (AuthPrincipalTypeEnum.getInstanceByCode(loadJwtAuthData().getType()));
     }
 
     /**
@@ -119,7 +120,7 @@ public class LoginContextExtractor {
      * @return 是否设备认证
      */
     public boolean isDeviceAuthenticated() {
-        return isAuthenticated() && JwtAuthData.DEVICE.equals(loadJwtAuthData().getType());
+        return isAuthenticated() && AuthPrincipalTypeEnum.DEVICE == (AuthPrincipalTypeEnum.getInstanceByCode(loadJwtAuthData().getType()));
     }
 
     /**

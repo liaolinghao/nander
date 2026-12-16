@@ -30,21 +30,6 @@ import java.util.Map;
 public class JwtAuthData implements Serializable {
 
     /**
-     * 认证对象类型是用户
-     */
-    public static final String USER = "user";
-
-    /**
-     * 认证对象类型是设备
-     */
-    public static final String DEVICE = "device";
-
-    /**
-     * 认证对象类型是应用
-     */
-    public static final String CLIENT = "client";
-
-    /**
      * 是否是有状态token
      * 有状态：后端存储Token状态，支持主动失效
      * 无状态：后端无存储，仅验签，仅依赖过期时间，无法主动失效

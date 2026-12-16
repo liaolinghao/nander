@@ -27,6 +27,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
+import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.core.base.enums.ChannelEnum;
 import wang.bigbird.domain.framework.core.base.tool.Coder;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
@@ -201,12 +202,12 @@ public class JwtSecurityProcessor implements InitializingBean {
         Claims claims = jwt.getBody();
         String authObject = getJwtAuthDataFromToken(claims, REFRESH_TOKEN_SUBJECT);
         JwtAuthData jwtAuthData = JsonUtils.json2Object(authObject, JwtAuthData.class, objectMapper);
-        switch (jwtAuthData.getType()) {
-            case JwtAuthData.USER:
+        switch (AuthPrincipalTypeEnum.getInstanceByCode(jwtAuthData.getType())) {
+            case USER:
                 jwtAuthData = JsonUtils.json2Object(authObject, JwtUser.class, objectMapper);
                 break;
-            case JwtAuthData.DEVICE:
-            case JwtAuthData.CLIENT:
+            case DEVICE:
+            case CLIENT:
                 break;
             default:
         }
@@ -385,12 +386,12 @@ public class JwtSecurityProcessor implements InitializingBean {
      */
     private Authentication getAuthenticationByStandardJwtParserService(String token, String appKeyAndSecret) {
         AccessTokenAuthData accessTokenAuthData = getJwtAuthDataFromAccessToken(token, appKeyAndSecret);
-        switch (accessTokenAuthData.getJwtAuthData().getType()) {
-            case JwtAuthData.USER:
+        switch (AuthPrincipalTypeEnum.getInstanceByCode(accessTokenAuthData.getJwtAuthData().getType())) {
+            case USER:
                 return loadUserAuthentication(accessTokenAuthData.getAuthObject(), accessTokenAuthData.getId());
-            case JwtAuthData.CLIENT:
+            case CLIENT:
                 return loadClientAuthentication(accessTokenAuthData.getAuthObject(), accessTokenAuthData.getId());
-            case JwtAuthData.DEVICE:
+            case DEVICE:
             default:
                 throw new UnsupportedJwtException("Unsupported jwt.");
         }

@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.PermissionEvaluator;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
+import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.core.base.util.JsonUtils;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.JwtAuthData;
@@ -55,11 +56,11 @@ public class JwtPermissionEvaluator implements PermissionEvaluator {
         // 获取用户信息
         String authority = (String) authentication.getPrincipal();
         JwtAuthData jwtAuthData = JsonUtils.json2Object(authority, JwtAuthData.class);
-        switch (jwtAuthData.getType()) {
-            case JwtAuthData.USER:
+        switch (AuthPrincipalTypeEnum.getInstanceByCode(jwtAuthData.getType())) {
+            case USER:
                 return hasUserPermission(authority, permission);
-            case JwtAuthData.DEVICE:
-            case JwtAuthData.CLIENT:
+            case DEVICE:
+            case CLIENT:
             default:
                 return false;
         }

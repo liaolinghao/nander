@@ -13,6 +13,7 @@
 package wang.bigbird.domain.framework.server.web.auth.domain.pojo.user;
 
 import lombok.Data;
+import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.server.web.auth.domain.pojo.JwtAuthData;
 
 import java.util.List;
@@ -38,7 +39,7 @@ public class JwtUser extends JwtAuthData {
     public static final String SECURITY_PHONE = "securityPhone";
 
     public JwtUser() {
-        setType(JwtAuthData.USER);
+        setType(AuthPrincipalTypeEnum.USER.getCode());
     }
 
     /**
