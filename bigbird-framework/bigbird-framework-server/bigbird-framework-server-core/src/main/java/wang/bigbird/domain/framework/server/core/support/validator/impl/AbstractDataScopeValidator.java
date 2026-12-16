@@ -35,10 +35,6 @@ public abstract class AbstractDataScopeValidator implements IDataScopeValidator 
             // 操作者信息不完整就放行
             return true;
         }
-        if (!OperatorUtils.isUser(operator)) {
-            // 操作者不是用户，不执行数据范围越权校验
-            return true;
-        }
         if (!ObjectUtils.nullSafeEquals(appKey, operator.getAppKey())) {
             log.warn("DATA_SCOPE_DENIED appKey mismatch, operatorAppKey={}, targetAppKey={}",
                     operator.getAppKey(), appKey);
