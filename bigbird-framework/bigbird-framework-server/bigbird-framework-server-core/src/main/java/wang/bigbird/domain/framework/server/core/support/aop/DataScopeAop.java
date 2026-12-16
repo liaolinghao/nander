@@ -113,7 +113,7 @@ public class DataScopeAop {
                 meta.annotationMethod);
         if (index == null) {
             throw new IllegalStateException(
-                    "No @TargetAppKey(\"" + check.idParam() + "\") found on parameters of "
+                    "No @TargetAppKey(\"" + check.appKeyParam() + "\") found on parameters of "
                             + describe(meta.annotationMethod));
         }
         if (index >= args.length) {
@@ -134,7 +134,7 @@ public class DataScopeAop {
                 meta.annotationMethod);
         if (index == null) {
             throw new IllegalStateException(
-                    "No @TargetTenantId(\"" + check.idParam() + "\") found on parameters of "
+                    "No @TargetTenantId(\"" + check.tenantIdParam() + "\") found on parameters of "
                             + describe(meta.annotationMethod));
         }
         if (index >= args.length) {
@@ -206,9 +206,8 @@ public class DataScopeAop {
     private Set<Long> resolveTargetIds(Object[] args, AnnotationMeta meta, DataScopeCheck check) {
         Integer index = meta.idIndex.get(check.idParam());
         if (index == null) {
-            throw new IllegalStateException(
-                    "No @TargetId(\"" + check.idParam() + "\") found on parameters of "
-                            + describe(meta.annotationMethod));
+            // 对于新增接口，不存在目标数据标识
+            return null;
         }
         if (index >= args.length) {
             throw new IllegalStateException(
