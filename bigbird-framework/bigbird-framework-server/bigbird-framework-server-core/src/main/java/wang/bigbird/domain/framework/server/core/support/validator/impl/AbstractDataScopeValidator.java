@@ -12,6 +12,8 @@
  */
 package wang.bigbird.domain.framework.server.core.support.validator.impl;
 
+import lombok.extern.slf4j.Slf4j;
+import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.server.core.base.util.OperatorUtils;
 import wang.bigbird.domain.framework.server.core.domain.pojo.Operator;
 import wang.bigbird.domain.framework.server.core.support.validator.IDataScopeValidator;
@@ -23,12 +25,31 @@ import java.util.Set;
  *
  * @author Bigbird
  */
+@Slf4j
 public abstract class AbstractDataScopeValidator implements IDataScopeValidator {
 
     @Override
     public boolean inScope(Operator operator, String appKey, Long tenantId, Set<Long> targetIds) {
         if (!OperatorUtils.isComplete(operator)) {
             // 操作者信息不完整就放行
+            return true;
+        }
+        if (!OperatorUtils.isUser(operator)) {
+            // 操作者不是用户，不执行数据范围越权校验
+            return true;
+        }
+        if (!appKey.equalsIgnoreCase(operator.getAppKey())) {
+            log.warn("DATA_SCOPE_DENIED appKey mismatch, operatorAppKey={}, targetAppKey={}",
+                    operator.getAppKey(), appKey);
+            return false;
+        }
+        if (!tenantId.equals(operator.getTenantId())) {
+            log.warn("DATA_SCOPE_DENIED tenantId mismatch，operatorTenantId={}, targetTenantId={}",
+                    operator.getTenantId(), tenantId);
+            return false;
+        }
+        if (CollectionUtils.isEmpty(targetIds)) {
+            // 不存在目标数据标识
             return true;
         }
         return doInScope(operator, appKey, tenantId, targetIds);
