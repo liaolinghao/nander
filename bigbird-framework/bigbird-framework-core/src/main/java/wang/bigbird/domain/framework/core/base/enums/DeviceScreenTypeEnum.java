@@ -12,6 +12,7 @@
  */
 package wang.bigbird.domain.framework.core.base.enums;
 
+import com.fasterxml.jackson.annotation.JsonEnumDefaultValue;
 import wang.bigbird.domain.framework.core.base.util.enums.ValuedEnum;
 
 /**
@@ -25,6 +26,7 @@ public enum DeviceScreenTypeEnum implements ValuedEnum<String> {
     SMALL("small", "小屏"),
     DSJ("dsj", "执法记录仪"),
     UNSPECIFIED("unspecified", "未定义类型"),
+    @JsonEnumDefaultValue
     UNKNOW("unknow", "未知类型");
 
     private String code;

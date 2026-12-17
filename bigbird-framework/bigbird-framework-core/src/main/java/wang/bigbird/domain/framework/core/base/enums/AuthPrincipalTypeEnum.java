@@ -12,6 +12,7 @@
  */
 package wang.bigbird.domain.framework.core.base.enums;
 
+import com.fasterxml.jackson.annotation.JsonEnumDefaultValue;
 import wang.bigbird.domain.framework.core.base.util.enums.ValuedEnum;
 
 /**
@@ -24,6 +25,7 @@ public enum AuthPrincipalTypeEnum implements ValuedEnum<String> {
     USER("user", "用户"),
     DEVICE("device", "设备"),
     CLIENT("client", "应用"),
+    @JsonEnumDefaultValue
     UNKNOW("unknow", "未知类型");
 
     private String code;

@@ -12,6 +12,7 @@
  */
 package wang.bigbird.domain.framework.core.base.enums;
 
+import com.fasterxml.jackson.annotation.JsonEnumDefaultValue;
 import wang.bigbird.domain.framework.core.base.util.enums.ValuedEnum;
 
 /**
@@ -33,6 +34,7 @@ public enum ChannelEnum implements ValuedEnum<String> {
     SERVER("第三方服务"),
     IGNORE("忽略渠道"),
     UNSPECIFIED("未指定渠道"),
+    @JsonEnumDefaultValue
     UNKNOW("未知渠道");
 
     private String channel;

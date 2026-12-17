@@ -85,6 +85,8 @@ public class JsonUtils {
         objectMapper.disable(MapperFeature.DEFAULT_VIEW_INCLUSION);
         // 大数值作为文本
         objectMapper.enable(JsonGenerator.Feature.WRITE_BIGDECIMAL_AS_PLAIN);
+        // 未知枚举值 → 使用 @JsonEnumDefaultValue 标注的常量，而不是抛异常
+        objectMapper.enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE);
         // 支持字段无双引号
         objectMapper.configure(JsonParser.Feature.ALLOW_UNQUOTED_FIELD_NAMES, true);
     }
