@@ -35,7 +35,7 @@ public enum ChannelEnum implements ValuedEnum<String> {
     IGNORE("忽略渠道"),
     UNSPECIFIED("未指定渠道"),
     @JsonEnumDefaultValue
-    UNKNOW("未知渠道");
+    UNKNOWN("未知渠道");
 
     private String channel;
 
@@ -55,7 +55,7 @@ public enum ChannelEnum implements ValuedEnum<String> {
                 return ae;
             }
         }
-        return UNKNOW;
+        return UNKNOWN;
     }
 
     /**
@@ -70,7 +70,7 @@ public enum ChannelEnum implements ValuedEnum<String> {
                 return ce;
             }
         }
-        return UNKNOW;
+        return UNKNOWN;
     }
 
     /**

@@ -27,7 +27,7 @@ public enum DeviceScreenTypeEnum implements ValuedEnum<String> {
     DSJ("dsj", "执法记录仪"),
     UNSPECIFIED("unspecified", "未定义类型"),
     @JsonEnumDefaultValue
-    UNKNOW("unknow", "未知类型");
+    UNKNOWN("unknown", "未知类型");
 
     private String code;
     private String desc;
@@ -49,7 +49,7 @@ public enum DeviceScreenTypeEnum implements ValuedEnum<String> {
                 return dst;
             }
         }
-        return UNKNOW;
+        return UNKNOWN;
     }
 
     @Override

@@ -26,7 +26,7 @@ public enum AuthPrincipalTypeEnum implements ValuedEnum<String> {
     DEVICE("device", "设备"),
     CLIENT("client", "应用"),
     @JsonEnumDefaultValue
-    UNKNOW("unknow", "未知类型");
+    UNKNOWN("unknown", "未知类型");
 
     private String code;
     private String desc;
@@ -48,7 +48,7 @@ public enum AuthPrincipalTypeEnum implements ValuedEnum<String> {
                 return apt;
             }
         }
-        return UNKNOW;
+        return UNKNOWN;
     }
 
     @Override
