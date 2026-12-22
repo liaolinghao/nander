@@ -77,7 +77,7 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
         AccessData accessData = loadAccessData(request, handler);
         CallerItem caller = getCaller(accessData);
         // 包装请求对象，以便可以修改加密请求参数
-        // TODO form表单提交请求对应请求对象是ContentCachingRequestWrapper，后续需要处理，需要修改该对象中的数据
+        // TODO form表单提交请求对应请求对象是ContentCachingRequestWrapper，后续处理需要修改该对象中的数据
         CachedHttpServletRequestWrapper requestWrapper = (CachedHttpServletRequestWrapper) request;
         Set<String> keyFields = defenceProperties.getKeyFields();
         // 先解密普通请求参数

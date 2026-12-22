@@ -24,6 +24,8 @@ import wang.bigbird.domain.framework.server.web.auth.support.resolver.OperatorCo
 import javax.annotation.Resource;
 import java.util.List;
 
+import static wang.bigbird.domain.framework.server.web.core.base.constant.WebCoreConstants.INTERCEPTOR_OPERATOR_ORDER;
+
 /**
  * Auth配置
  *
@@ -45,6 +47,7 @@ public class AuthConfiguration implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new OperatorContextInterceptor(loginContextExtractor))
+                .order(INTERCEPTOR_OPERATOR_ORDER)
                 .addPathPatterns("/**")
                 .excludePathPatterns(jwtSecurityProcessor.getWithoutJwtSecurityApi());
     }

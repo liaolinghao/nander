@@ -15,12 +15,16 @@ package wang.bigbird.domain.framework.server.web.auth.support.interceptor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
+import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.server.core.domain.pojo.Operator;
 import wang.bigbird.domain.framework.server.core.support.holder.OperatorContextHolder;
 import wang.bigbird.domain.framework.server.web.auth.support.extractor.LoginContextExtractor;
+import wang.bigbird.domain.framework.server.web.core.support.filter.CachedHttpServletRequestWrapper;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.Map;
 
 /**
  * 操作者信息自动组装器
@@ -33,6 +37,10 @@ public class OperatorContextInterceptor implements HandlerInterceptor {
 
     private static final String HEADER_APP_KEY = "AppKey";
 
+    private static final String TENANT_ID = "tenantId";
+
+    private static final String OPERATOR_ID = "operatorId";
+
     private final LoginContextExtractor loginContextExtractor;
 
     public OperatorContextInterceptor(LoginContextExtractor extractor) {
@@ -42,14 +50,25 @@ public class OperatorContextInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String appKey = request.getHeader(HEADER_APP_KEY);
+        String type = loginContextExtractor.loadJwtAuthType();
         Operator operator = new Operator(
                 appKey,
-                loginContextExtractor.loadTenantId(),
-                loginContextExtractor.loadAuthId(),
+                null,
+                null,
                 loginContextExtractor.loadLoginChannel(),
                 loginContextExtractor.loadLoginDeviceScreenType(),
-                loginContextExtractor.loadJwtAuthType()
-        );
+                type);
+        switch (AuthPrincipalTypeEnum.getInstanceByCode(type)) {
+            case CLIENT:
+                // 从接口参数中解析得到租户ID和操作者ID
+                supplyOperatorFromParam(operator, request);
+                break;
+            case USER:
+            default:
+                // 从登录token中解析得到租户ID和用户ID
+                operator.setTenantId(loginContextExtractor.loadTenantId());
+                operator.setOperatorId(loginContextExtractor.loadAuthId());
+        }
         OperatorContextHolder.set(operator);
         return true;
     }
@@ -59,6 +78,22 @@ public class OperatorContextInterceptor implements HandlerInterceptor {
                                 Object handler, Exception ex) {
         // 必须清理，防止线程池复用导致上下文串号
         OperatorContextHolder.clear();
+    }
+
+    private void supplyOperatorFromParam(Operator operator, HttpServletRequest request) {
+        Long tenantId = null;
+        Long operatorId = null;
+        CachedHttpServletRequestWrapper requestWrapper = (CachedHttpServletRequestWrapper) request;
+        // 先解密普通请求参数
+        Map<String, String[]> parameterMap = requestWrapper.getParameterMap();
+        if (CollectionUtils.isNotEmpty(parameterMap)) {
+            for (String key : parameterMap.keySet()) {
+                String[] values = parameterMap.get(key);
+                if (TENANT_ID.equalsIgnoreCase(key)) {
+                    tenantId = Long.valueOf(values[0]);
+                }
+            }
+        }
     }
 
 }

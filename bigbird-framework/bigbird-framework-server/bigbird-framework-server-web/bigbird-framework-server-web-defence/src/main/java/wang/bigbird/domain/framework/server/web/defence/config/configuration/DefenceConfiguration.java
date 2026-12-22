@@ -29,6 +29,9 @@ import wang.bigbird.domain.framework.server.web.defence.support.interceptor.Defe
 import javax.annotation.Resource;
 import java.util.Arrays;
 
+import static wang.bigbird.domain.framework.server.web.core.base.constant.WebCoreConstants.INTERCEPTOR_CRYPTO_ORDER;
+import static wang.bigbird.domain.framework.server.web.core.base.constant.WebCoreConstants.INTERCEPTOR_DEFENCE_ORDER;
+
 /**
  * Defence配置
  *
@@ -51,8 +54,8 @@ public class DefenceConfiguration implements WebMvcConfigurer {
             return;
         }
         String[] patterns = defenceProperties.getPatterns().split(CommonConstants.COMMA);
-        registry.addInterceptor(decryptAndEncryptInterceptor).addPathPatterns(patterns);
-        registry.addInterceptor(defenceInterceptor).addPathPatterns(patterns);
+        registry.addInterceptor(decryptAndEncryptInterceptor).order(INTERCEPTOR_CRYPTO_ORDER).addPathPatterns(patterns);
+        registry.addInterceptor(defenceInterceptor).order(INTERCEPTOR_DEFENCE_ORDER).addPathPatterns(patterns);
     }
 
     @Bean

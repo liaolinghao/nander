@@ -44,6 +44,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import static wang.bigbird.domain.framework.server.web.core.base.constant.WebCoreConstants.INTERCEPTOR_TRACE_ORDER;
+
 /**
  * Web配置
  *
@@ -83,7 +85,7 @@ public class WebConfiguration extends WebMvcConfigurerAdapter {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(traceInterceptor).order(0);
+        registry.addInterceptor(traceInterceptor).order(INTERCEPTOR_TRACE_ORDER);
     }
 
     @Override

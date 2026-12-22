@@ -97,4 +97,24 @@ public class WebCoreConstants {
      */
     public static final String CAPTCHA_SLIDER_KEY_PRE = "captcha:slider:key:";
 
+    /**
+     * 链路追踪拦截器执行顺序
+     */
+    public static final int INTERCEPTOR_TRACE_ORDER = 0;
+
+    /**
+     * 加解密拦截器执行顺序
+     */
+    public static final int INTERCEPTOR_CRYPTO_ORDER = 1;
+
+    /**
+     * 防御拦截器执行顺序
+     */
+    public static final int INTERCEPTOR_DEFENCE_ORDER = 2;
+
+    /**
+     * 操作者信息提取拦截器执行顺序
+     */
+    public static final int INTERCEPTOR_OPERATOR_ORDER = 3;
+
 }
