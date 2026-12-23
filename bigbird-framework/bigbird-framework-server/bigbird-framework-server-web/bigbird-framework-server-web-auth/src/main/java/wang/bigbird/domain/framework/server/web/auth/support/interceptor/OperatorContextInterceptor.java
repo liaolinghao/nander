@@ -15,6 +15,7 @@ package wang.bigbird.domain.framework.server.web.auth.support.interceptor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
 import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.core.base.util.ObjectUtils;
@@ -41,6 +42,10 @@ public class OperatorContextInterceptor implements HandlerInterceptor {
     private static final String TENANT_ID = "tenantId";
 
     private static final String OPERATOR_ID = "operatorId";
+
+    private static final String TENANT_ID_PATH = "tenant-id";
+
+    private static final String OPERATOR_ID_PATH = "operator-id";
 
     private final LoginContextExtractor loginContextExtractor;
 
@@ -95,9 +100,45 @@ public class OperatorContextInterceptor implements HandlerInterceptor {
                 }
                 if (TENANT_ID.equalsIgnoreCase(key)) {
                     tenantId = Long.valueOf(values[0]);
+                    continue;
+                }
+                if (OPERATOR_ID.equalsIgnoreCase(key)) {
+                    operatorId = Long.valueOf(values[0]);
+                    continue;
+                }
+                if (tenantId != null && operatorId != null) {
+                    break;
                 }
             }
         }
+        if (tenantId != null && operatorId != null) {
+            operator.setTenantId(tenantId);
+            operator.setOperatorId(operatorId);
+            return;
+        }
+        // 再解密路径参数
+        Map<String, String> uriVariables = (Map<String, String>) request.getAttribute(
+                HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE
+        );
+        if (CollectionUtils.isNotEmpty(uriVariables)) {
+            for (Map.Entry<String, String> entry : uriVariables.entrySet()) {
+                String paramName = entry.getKey();
+                String paramValue = entry.getValue();
+                if (TENANT_ID.equalsIgnoreCase(paramName) || TENANT_ID_PATH.equalsIgnoreCase(paramName)) {
+                    tenantId = Long.valueOf(paramValue);
+                    continue;
+                }
+                if (OPERATOR_ID.equalsIgnoreCase(paramName) || OPERATOR_ID_PATH.equalsIgnoreCase(paramName)) {
+                    operatorId = Long.valueOf(paramValue);
+                    continue;
+                }
+                if (tenantId != null && operatorId != null) {
+                    break;
+                }
+            }
+        }
+        operator.setTenantId(tenantId);
+        operator.setOperatorId(operatorId);
     }
 
 }
