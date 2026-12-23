@@ -24,6 +24,7 @@ import wang.bigbird.domain.framework.common.crypto.service.base.IEnvelopeCryptoS
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.core.base.util.JsonUtils;
+import wang.bigbird.domain.framework.core.base.util.ObjectUtils;
 import wang.bigbird.domain.framework.core.base.util.StringUtils;
 import wang.bigbird.domain.framework.server.web.core.base.util.HttpUtils;
 import wang.bigbird.domain.framework.server.web.core.support.filter.CachedHttpServletRequestWrapper;
@@ -86,7 +87,7 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
             Map<String, String[]> decryptedMap = new HashMap<>(parameterMap.size());
             for (String key : parameterMap.keySet()) {
                 String[] values = parameterMap.get(key);
-                if (keyFields.contains(key)) {
+                if (keyFields.contains(key) && !ObjectUtils.isEmpty(values)) {
                     // 解密字段
                     String[] decryptedValues = new String[values.length];
                     for (int i = 0; i < values.length; i++) {
@@ -110,7 +111,7 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
             for (Map.Entry<String, String> entry : uriVariables.entrySet()) {
                 String paramName = entry.getKey();
                 String paramValue = entry.getValue();
-                if (keyFields.contains(paramName)) {
+                if (keyFields.contains(paramName) && StringUtils.isNotBlank(paramValue)) {
                     decryptedVariables.put(paramName, envelopeCryptoService.decrypt2String(paramValue, caller.getPrivateKey(), ""));
                     decrypted = true;
                 } else {
@@ -249,7 +250,7 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
             objectNode.fields().forEachRemaining(entry -> {
                 String key = entry.getKey();
                 JsonNode valueNode = entry.getValue();
-                if (!valueNode.isObject() && !valueNode.isArray() && keyFields.contains(key)) {
+                if (isValidKeyLeaf(key, valueNode, keyFields)) {
                     // 最底层叶子节点才需要解密
                     objectNode.put(key, envelopeCryptoService.decrypt2String(valueNode.asText(), privateKey, ""));
                 } else {
@@ -295,6 +296,19 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
                 }
             }
         }
+    }
+
+    /**
+     * 判断是否是有效的叶子节点值
+     */
+    private boolean isValidKeyLeaf(String key,
+                                   JsonNode valueNode,
+                                   Set<String> keyFields) {
+        return keyFields.contains(key)
+                && valueNode != null
+                && !valueNode.isNull()
+                && valueNode.isValueNode()
+                && valueNode.isTextual();
     }
 
 }

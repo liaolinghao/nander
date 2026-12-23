@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import wang.bigbird.domain.framework.core.base.enums.AuthPrincipalTypeEnum;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
+import wang.bigbird.domain.framework.core.base.util.ObjectUtils;
 import wang.bigbird.domain.framework.server.core.domain.pojo.Operator;
 import wang.bigbird.domain.framework.server.core.support.holder.OperatorContextHolder;
 import wang.bigbird.domain.framework.server.web.auth.support.extractor.LoginContextExtractor;
@@ -89,6 +90,9 @@ public class OperatorContextInterceptor implements HandlerInterceptor {
         if (CollectionUtils.isNotEmpty(parameterMap)) {
             for (String key : parameterMap.keySet()) {
                 String[] values = parameterMap.get(key);
+                if (ObjectUtils.isEmpty(values)) {
+                    continue;
+                }
                 if (TENANT_ID.equalsIgnoreCase(key)) {
                     tenantId = Long.valueOf(values[0]);
                 }
