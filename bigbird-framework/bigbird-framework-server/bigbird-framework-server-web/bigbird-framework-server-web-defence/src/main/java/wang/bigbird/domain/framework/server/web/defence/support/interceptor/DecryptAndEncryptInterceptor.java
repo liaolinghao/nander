@@ -250,22 +250,26 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
             objectNode.fields().forEachRemaining(entry -> {
                 String key = entry.getKey();
                 JsonNode valueNode = entry.getValue();
-                if (isValidKeyLeaf(key, valueNode, keyFields)) {
-                    // 最底层叶子节点才需要解密
-                    objectNode.put(key, envelopeCryptoService.decrypt2String(valueNode.asText(), privateKey, ""));
-                } else {
-                    decryptFields(key, valueNode, keyFields, privateKey);
+                if (valueNode != null && !valueNode.isNull()) {
+                    if (isValidKeyLeaf(key, valueNode, keyFields)) {
+                        // 最底层叶子节点才需要解密
+                        objectNode.put(key, envelopeCryptoService.decrypt2String(valueNode.asText(), privateKey, ""));
+                    } else {
+                        decryptFields(key, valueNode, keyFields, privateKey);
+                    }
                 }
             });
         } else if (node.isArray()) {
             ArrayNode arrayNode = (ArrayNode) node;
             for (int i = 0; i < arrayNode.size(); i++) {
                 JsonNode element = arrayNode.get(i);
-                if (!element.isObject() && !element.isArray() && keyFields.contains(nodeKey)) {
-                    // 最底层叶子节点才需要解密
-                    arrayNode.set(i, arrayNode.textNode(envelopeCryptoService.decrypt2String(element.asText(), privateKey, "")));
-                } else {
-                    decryptFields(nodeKey, element, keyFields, privateKey);
+                if (element != null && !element.isNull()) {
+                    if (isValidKeyLeaf(nodeKey, element, keyFields)) {
+                        // 最底层叶子节点才需要解密
+                        arrayNode.set(i, arrayNode.textNode(envelopeCryptoService.decrypt2String(element.asText(), privateKey, "")));
+                    } else {
+                        decryptFields(nodeKey, element, keyFields, privateKey);
+                    }
                 }
             }
         }
@@ -277,22 +281,26 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
             objectNode.fields().forEachRemaining(entry -> {
                 String key = entry.getKey();
                 JsonNode valueNode = entry.getValue();
-                if (!valueNode.isObject() && !valueNode.isArray() && keyFields.contains(key)) {
-                    // 最底层叶子节点才需要加密
-                    objectNode.put(key, envelopeCryptoService.encrypt2String(valueNode.asText(), publicKey, ""));
-                } else {
-                    encryptFields(key, valueNode, keyFields, publicKey);
+                if (valueNode != null && !valueNode.isNull()) {
+                    if (isValidKeyLeaf(key, valueNode, keyFields)) {
+                        // 最底层叶子节点才需要加密
+                        objectNode.put(key, envelopeCryptoService.encrypt2String(valueNode.asText(), publicKey, ""));
+                    } else {
+                        encryptFields(key, valueNode, keyFields, publicKey);
+                    }
                 }
             });
         } else if (node.isArray()) {
             ArrayNode arrayNode = (ArrayNode) node;
             for (int i = 0; i < arrayNode.size(); i++) {
                 JsonNode element = arrayNode.get(i);
-                if (!element.isObject() && !element.isArray() && keyFields.contains(nodeKey)) {
-                    // 最底层叶子节点才需要加密
-                    arrayNode.set(i, arrayNode.textNode(envelopeCryptoService.encrypt2String(element.asText(), publicKey, "")));
-                } else {
-                    encryptFields(nodeKey, element, keyFields, publicKey);
+                if (element != null && !element.isNull()) {
+                    if (isValidKeyLeaf(nodeKey, element, keyFields)) {
+                        // 最底层叶子节点才需要加密
+                        arrayNode.set(i, arrayNode.textNode(envelopeCryptoService.encrypt2String(element.asText(), publicKey, "")));
+                    } else {
+                        encryptFields(nodeKey, element, keyFields, publicKey);
+                    }
                 }
             }
         }
@@ -305,8 +313,6 @@ public class DecryptAndEncryptInterceptor extends AbstractInterceptor {
                                    JsonNode valueNode,
                                    Set<String> keyFields) {
         return keyFields.contains(key)
-                && valueNode != null
-                && !valueNode.isNull()
                 && valueNode.isValueNode()
                 && valueNode.isTextual();
     }
