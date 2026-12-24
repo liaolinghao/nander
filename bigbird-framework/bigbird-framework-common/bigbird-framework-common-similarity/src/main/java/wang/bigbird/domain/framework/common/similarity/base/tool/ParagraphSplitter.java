@@ -13,6 +13,7 @@
 package wang.bigbird.domain.framework.common.similarity.base.tool;
 
 import lombok.extern.slf4j.Slf4j;
+import wang.bigbird.domain.framework.core.base.util.StringUtils;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -29,18 +30,29 @@ import java.util.regex.Pattern;
 public final class ParagraphSplitter {
 
     /**
-     * 二级兜底切分长度上限（UTF-16 单元；硬切时会回退到 code point 边界）
+     * 行分隔符
      */
-    private static final int MAX_SEGMENT_LEN = 200;
-
     private static final Pattern LINE_BREAK = Pattern.compile("[\\r\\n]+");
 
     /**
-     * 行首列表标记：1. / 1、 / 1) / (1) / - / • / *。
-     * 末尾 lookahead (?=\\s|\\D|$) 防止把 "3.14" 这种小数误当序号。
+     * 行首列表标记（逐行传入，^ 匹配每行行首，无需 Pattern.MULTILINE）。
+     * 支持形式：
+     * 有序：1. / 1、 / 1) / 1） / (1) / （1）
+     * 无序：- / • / *（后必须至少一个半角空格或 Tab）
      */
     private static final Pattern LIST_MARKER = Pattern.compile(
-            "^\\s*(?:(?:\\(\\d{1,3}\\)|\\d{1,3}[.、)])(?=\\s|\\D|$)|[-•*]\\s+)");
+            "^[ \\t]*(?:" +
+                    "（[1-9][0-9]{0,2}）" +
+                    "|\\([1-9][0-9]{0,2}\\)" +
+                    "|[1-9][0-9]{0,2}(?:\\.(?![0-9])|[、)）])" +
+                    "|[-•*](?=[ \\t])" +
+                    ")"
+    );
+
+    /**
+     * 二级兜底切分长度上限（UTF-16 单元；硬切时会回退到 code point 边界）
+     */
+    private static final int MAX_SEGMENT_LEN = 200;
 
     /**
      * 二级切分（仅超长兜底）：句内停顿；分号降级到这里，不再作硬句末
@@ -67,13 +79,13 @@ public final class ParagraphSplitter {
     }
 
     public static List<String> split(String paragraph) {
-        if (paragraph == null || paragraph.trim().isEmpty()) {
+        if (StringUtils.isBlank(paragraph)) {
             return Collections.emptyList();
         }
         List<String> result = new ArrayList<>();
         for (String rawLine : LINE_BREAK.split(paragraph.trim())) {
             String line = stripListMarker(rawLine.trim());
-            if (line.isEmpty()) {
+            if (StringUtils.isBlank(line)) {
                 continue;
             }
             for (String sentence : splitSentences(line)) {
@@ -247,8 +259,12 @@ public final class ParagraphSplitter {
         return c >= 0x4E00 && c <= 0x9FFF;
     }
 
-    // ===================== 行首列表标记 =====================
-
+    /**
+     * 去除行首列表标记
+     *
+     * @param line 行文本
+     * @return 处理后行文本
+     */
     private static String stripListMarker(String line) {
         Matcher m = LIST_MARKER.matcher(line);
         if (m.find()) {

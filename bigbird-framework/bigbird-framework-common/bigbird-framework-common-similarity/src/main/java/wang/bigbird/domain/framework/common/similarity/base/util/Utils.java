@@ -16,6 +16,8 @@ import com.hankcs.hanlp.HanLP;
 import com.hankcs.hanlp.seg.common.Term;
 import lombok.extern.slf4j.Slf4j;
 import wang.bigbird.domain.framework.common.similarity.config.property.SimilarityProperties;
+import wang.bigbird.domain.framework.common.similarity.domain.pojo.Cell;
+import wang.bigbird.domain.framework.common.similarity.support.calculator.ISimilarity;
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
 import wang.bigbird.domain.framework.core.base.tool.Coder;
 import wang.bigbird.domain.framework.core.base.util.FileUtils;
@@ -165,5 +167,67 @@ public class Utils {
         return dot / (Math.sqrt(normA) * Math.sqrt(normB));
     }
 
+    /**
+     * 计算语序相似度。
+     * <p>
+     * 按 candidate 中文本顺序，观察其匹配到的 target 位置序列。
+     * 统计相邻位置发生逆序的次数，并归一化。
+     * <p>
+     * target    : [我] [爱] [自然] [语言]
+     * candidate : [自然] [语言] [我] [爱]
+     * candidateToTarget = [3, 4, 1, 2]
+     * 含义是：候选文本集的第 0 个文本”自然”对应目标文本集第 3 个文本，第 1 个文本”语言”对应第 4 个文本，
+     * 第 2 个文本“我”对应第 1 个文本，第 3 个文本”爱”对应第 2 个文本。
+     *
+     * @param candidateToTarget 按候选文本语序排列，但存的是目标文本中的位置。
+     *                          它描述的是——当沿候选文本从左到右走时，对应在目标文本中的位置序列长什么样。如果两个文本语序一致，这个序列应当单调递增；如果语序被打乱，序列就会出现“下降”。
+     * @return
+     */
+    public static double calculateOrderSimilarity(int[] candidateToTarget) {
+        int previous = 0;
+        int reverseOrderCount = 0;
+        int matchedSize = 0;
+        for (int firstIndex : candidateToTarget) {
+            if (firstIndex > 0) {
+                matchedSize++;
+                if (previous > 0 && previous > firstIndex) {
+                    reverseOrderCount++;
+                }
+                previous = firstIndex;
+            }
+        }
+        if (matchedSize == 0) {
+            return 0D;
+        }
+        if (matchedSize == 1) {
+            return 1D;
+        }
+        // matchedSize 个元素之间共有 matchedSize - 1 个相邻对；
+        // 相邻逆序次数最多就是 matchedSize - 1（完全逆序时每一对相邻都逆序）；
+        // 因此 reverseOrderCount / (matchedSize - 1) 是“相邻逆序比例”，取值范围 [0, 1]；
+        // 用 1 减去它，得到“顺序一致比例”，即：
+        return 1D - (double) reverseOrderCount / (matchedSize - 1);
+    }
+
+    /**
+     * 构建所有正分文本对
+     *
+     * @param targets    目标文本集合
+     * @param candidates 候选文本集合
+     * @param similarity 相似度计算器
+     * @return 正分文本对集合
+     */
+    public static List<Cell> buildPositiveScoreCells(String[] targets, String[] candidates, ISimilarity similarity) {
+        List<Cell> cells = new ArrayList<>();
+        for (int i = 0; i < targets.length; i++) {
+            for (int j = 0; j < candidates.length; j++) {
+                double score = similarity.calculate(targets[i], candidates[j]);
+                if (score > 0D) {
+                    cells.add(new Cell(i, j, score));
+                }
+            }
+        }
+        return cells;
+    }
 
 }
