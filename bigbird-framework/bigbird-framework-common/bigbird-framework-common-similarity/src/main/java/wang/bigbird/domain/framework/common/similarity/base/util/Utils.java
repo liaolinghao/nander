@@ -75,7 +75,7 @@ public class Utils {
      */
     public static List<String> segClean(String text) {
         if (StringUtils.isBlank(text)) {
-            return Collections.EMPTY_LIST;
+            return Collections.emptyList();
         }
         List<String> res = new ArrayList<>();
         List<Term> termList = HanLP.segment(text);
