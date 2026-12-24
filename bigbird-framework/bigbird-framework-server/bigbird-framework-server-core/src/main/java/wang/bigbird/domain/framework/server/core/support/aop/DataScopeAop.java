@@ -112,9 +112,8 @@ public class DataScopeAop {
                 check.appKeyParam(), meta.appKeyIndex, "@TargetAppKey", "appKey",
                 meta.annotationMethod);
         if (index == null) {
-            throw new IllegalStateException(
-                    "No @TargetAppKey(\"" + check.appKeyParam() + "\") found on parameters of "
-                            + describe(meta.annotationMethod));
+            // 没有找到，返回null
+            return null;
         }
         if (index >= args.length) {
             throw new IllegalStateException(
@@ -133,9 +132,8 @@ public class DataScopeAop {
                 check.tenantIdParam(), meta.tenantIdIndex, "@TargetTenantId", "tenantId",
                 meta.annotationMethod);
         if (index == null) {
-            throw new IllegalStateException(
-                    "No @TargetTenantId(\"" + check.tenantIdParam() + "\") found on parameters of "
-                            + describe(meta.annotationMethod));
+            // 没有找到，返回null
+            return null;
         }
         if (index >= args.length) {
             throw new IllegalStateException(

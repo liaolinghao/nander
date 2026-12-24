@@ -15,6 +15,7 @@ package wang.bigbird.domain.framework.server.core.support.validator.impl;
 import lombok.extern.slf4j.Slf4j;
 import wang.bigbird.domain.framework.core.base.util.CollectionUtils;
 import wang.bigbird.domain.framework.core.base.util.ObjectUtils;
+import wang.bigbird.domain.framework.core.base.util.StringUtils;
 import wang.bigbird.domain.framework.server.core.base.util.OperatorUtils;
 import wang.bigbird.domain.framework.server.core.domain.pojo.Operator;
 import wang.bigbird.domain.framework.server.core.support.validator.IDataScopeValidator;
@@ -35,12 +36,12 @@ public abstract class AbstractDataScopeValidator implements IDataScopeValidator 
             // 操作者信息不完整就放行
             return true;
         }
-        if (!ObjectUtils.nullSafeEquals(appKey, operator.getAppKey())) {
+        if (StringUtils.isNotBlank(appKey) && !ObjectUtils.nullSafeEquals(appKey, operator.getAppKey())) {
             log.warn("DATA_SCOPE_DENIED appKey mismatch, operatorAppKey={}, targetAppKey={}",
                     operator.getAppKey(), appKey);
             return false;
         }
-        if (!ObjectUtils.nullSafeEquals(tenantId, operator.getTenantId())) {
+        if (tenantId != null && !ObjectUtils.nullSafeEquals(tenantId, operator.getTenantId())) {
             log.warn("DATA_SCOPE_DENIED tenantId mismatch，operatorTenantId={}, targetTenantId={}",
                     operator.getTenantId(), tenantId);
             return false;
