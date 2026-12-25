@@ -138,6 +138,21 @@ public class StringUtils {
     public static final Pattern LETTER_PAIR_PATTERN = Pattern.compile("^[A-Za-z]+-[A-Za-z]+$");
 
     /**
+     * 行首列表标记（逐行传入，^ 匹配每行行首，无需 Pattern.MULTILINE）。
+     * 支持形式：
+     * 有序：1. / 1、 / 1) / 1） / (1) / （1）
+     * 无序：- / • / *（后必须至少一个半角空格或 Tab）
+     */
+    public static final Pattern LIST_MARKER = Pattern.compile(
+            "^[ \\t]*(?:" +
+                    "（[1-9][0-9]{0,2}）" +
+                    "|\\([1-9][0-9]{0,2}\\)" +
+                    "|[1-9][0-9]{0,2}(?:\\.(?![0-9])|[、)）])" +
+                    "|[-•*](?=[ \\t])" +
+                    ")"
+    );
+
+    /**
      * 键盘布局模式（QWERTY示例），包含键盘横向方向和键盘斜线方向
      */
     private static final String[] KEYBOARD_SEQUENCES = {
@@ -1525,6 +1540,17 @@ public class StringUtils {
     }
 
     /**
+     * 判断字符是否为数字或者字母
+     *
+     * @param c 字符
+     * @return 是否为数字或者字母
+     */
+    public static boolean isNumberOrLetter(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z')
+                || (c >= 'A' && c <= 'Z');
+    }
+
+    /**
      * 判断字符串是否是IP地址
      *
      * @param ip 待判断IP字符串
@@ -2156,6 +2182,41 @@ public class StringUtils {
             return org.apache.commons.lang3.StringUtils.substring(str, 0, serializeLength);
         }
         return str;
+    }
+
+    /**
+     * 去除行首列表标记
+     *
+     * @param line 行文本
+     * @return 处理后行文本
+     */
+    public static String stripListMarker(String line) {
+        Matcher m = LIST_MARKER.matcher(line);
+        if (m.find()) {
+            return line.substring(m.end()).trim();
+        }
+        return line;
+    }
+
+    /**
+     * 返回不切断 UTF-16 代理对的切分索引位置
+     *
+     * <p>
+     * Java 的 char 是 16 位的，只能表示 0x0000–0xFFFF，即 BMP（基本多文种平面）。
+     * 但 Unicode 码点范围是 0x0000–0x10FFFF，超过 0xFFFF 的字符（辅助平面，如扩展 B 区汉字、emoji）无法用一个 char 表示。
+     * UTF-16 的解决方案是代理对（surrogate pair）：用两个连续的 char 组合表示一个辅助平面字符。
+     *
+     * @param s      字符串
+     * @param cutIdx 切分索引位置
+     * @return 不切断 UTF-16 代理对的切分索引位置
+     */
+    public static int cutPointSafeIndex(String s, int cutIdx) {
+        int idx = Math.min(cutIdx, s.length());
+        if (idx > 0 && idx < s.length() && Character.isLowSurrogate(s.charAt(idx))) {
+            // 切点落在代理对中间，回退一个单元
+            idx--;
+        }
+        return idx;
     }
 
 }

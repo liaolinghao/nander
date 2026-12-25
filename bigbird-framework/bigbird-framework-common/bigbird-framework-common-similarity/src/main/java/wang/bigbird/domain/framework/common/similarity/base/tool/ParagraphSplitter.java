@@ -20,9 +20,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 段落切句器（保留标点，中英文混合）。
+ * 段落切句器（保留标点，中英文混合）
  * <p>
  * 分层：按行 → 去列表标记 → 句末标点切分（含引号/括号闭合判断）→ 超长兜底。
+ * <p>
+ * 超长兜底原因：前面的句末标点切分是“理想情况”的切分策略，但真实文本经常没有可靠句末标点或闭合判断导致切分点迟迟不出现。
+ * 若不兜底，某个“句子”可能退化成整段甚至超长文本，句子级相似度比较就失去意义，并带来性能与稳定性问题。
  *
  * @author Bigbird
  */
@@ -35,29 +38,9 @@ public final class ParagraphSplitter {
     private static final Pattern LINE_BREAK = Pattern.compile("[\\r\\n]+");
 
     /**
-     * 行首列表标记（逐行传入，^ 匹配每行行首，无需 Pattern.MULTILINE）。
-     * 支持形式：
-     * 有序：1. / 1、 / 1) / 1） / (1) / （1）
-     * 无序：- / • / *（后必须至少一个半角空格或 Tab）
+     * 句末标点
      */
-    private static final Pattern LIST_MARKER = Pattern.compile(
-            "^[ \\t]*(?:" +
-                    "（[1-9][0-9]{0,2}）" +
-                    "|\\([1-9][0-9]{0,2}\\)" +
-                    "|[1-9][0-9]{0,2}(?:\\.(?![0-9])|[、)）])" +
-                    "|[-•*](?=[ \\t])" +
-                    ")"
-    );
-
-    /**
-     * 二级兜底切分长度上限（UTF-16 单元；硬切时会回退到 code point 边界）
-     */
-    private static final int MAX_SEGMENT_LEN = 200;
-
-    /**
-     * 二级切分（仅超长兜底）：句内停顿；分号降级到这里，不再作硬句末
-     */
-    private static final Pattern SECONDARY = Pattern.compile("[，,、：:；;\\s]+");
+    private static final String END = "。！？!?….";
 
     /**
      * 英文缩写白名单（含内部点的写法，取词逻辑已修正可命中）
@@ -68,12 +51,19 @@ public final class ParagraphSplitter {
 
     private static final String OPEN_BRACKETS = "（(【[〔{《「『";
     private static final String CLOSE_BRACKETS = "）)】]〕}》」』";
+
     private static final String OPEN_QUOTES = "“‘";
     private static final String CLOSE_QUOTES = "”’";
+
     /**
-     * 用于合并相邻句末标点
+     * 二级兜底切分长度上限
      */
-    private static final String END_PUNCT = "。！？!?….";
+    private static final int MAX_SEGMENT_LEN = 200;
+
+    /**
+     * 二级切分涉及的标点符号
+     */
+    private static final Pattern SECONDARY = Pattern.compile("[，,、：:；;]+");
 
     private ParagraphSplitter() {
     }
@@ -84,7 +74,7 @@ public final class ParagraphSplitter {
         }
         List<String> result = new ArrayList<>();
         for (String rawLine : LINE_BREAK.split(paragraph.trim())) {
-            String line = stripListMarker(rawLine.trim());
+            String line = StringUtils.stripListMarker(rawLine.trim());
             if (StringUtils.isBlank(line)) {
                 continue;
             }
@@ -95,17 +85,21 @@ public final class ParagraphSplitter {
         return result;
     }
 
-    // ===================== 一级：句末切分（保留标点） =====================
-
-    private static List<String> splitSentences(String text) {
-        int n = text.length();
-        int[] depthAfter = computeDepths(text);
+    /**
+     * 段落切分流程中的一级句末切分（保留标点符号）
+     *
+     * @param line 行文本
+     * @return 按句末标点符号切分出的语句集合
+     */
+    private static List<String> splitSentences(String line) {
+        int n = line.length();
+        int[] depthAfter = computeDepths(line);
         List<String> out = new ArrayList<>();
         int start = 0;
         int i = 0;
         while (i < n) {
-            char c = text.charAt(i);
-            if (!isEndCandidate(c, text, i)) {
+            char c = line.charAt(i);
+            if (!isEndCandidate(c, line, i)) {
                 i++;
                 continue;
             }
@@ -117,7 +111,7 @@ public final class ParagraphSplitter {
             } else {
                 // 在引号/括号内：仅当紧跟闭合符号、且闭合后深度归零，才算句末
                 int j = i + 1;
-                boundary = j < n && isClosing(text.charAt(j)) && depthAfter[j] == 0;
+                boundary = j < n && isClosing(line.charAt(j)) && depthAfter[j] == 0;
             }
             if (!boundary) {
                 i++;
@@ -126,14 +120,14 @@ public final class ParagraphSplitter {
             // 吞并紧随其后的连续句末标点与闭合符号（。！” 等整体归前句）
             int end = i + 1;
             while (end < n) {
-                char nc = text.charAt(end);
-                if (END_PUNCT.indexOf(nc) >= 0 || isClosing(nc)) {
+                char nc = line.charAt(end);
+                if (END.indexOf(nc) >= 0 || isClosing(nc)) {
                     end++;
                 } else {
                     break;
                 }
             }
-            String sentence = text.substring(start, end).trim();
+            String sentence = line.substring(start, end).trim();
             if (!sentence.isEmpty()) {
                 out.add(sentence);
             }
@@ -141,7 +135,7 @@ public final class ParagraphSplitter {
             i = end;
         }
         if (start < n) {
-            String tail = text.substring(start).trim();
+            String tail = line.substring(start).trim();
             if (!tail.isEmpty()) {
                 out.add(tail);
             }
@@ -208,7 +202,7 @@ public final class ParagraphSplitter {
                     while (k < text.length() && Character.isWhitespace(text.charAt(k))) {
                         k++;
                     }
-                    if (k < text.length() && isChinese(text.charAt(k))) {
+                    if (k < text.length() && StringUtils.isChinese(text.charAt(k))) {
                         return false;
                     }
                 }
@@ -255,32 +249,20 @@ public final class ParagraphSplitter {
         return CLOSE_BRACKETS.indexOf(c) >= 0 || CLOSE_QUOTES.indexOf(c) >= 0 || c == '"';
     }
 
-    private static boolean isChinese(char c) {
-        return c >= 0x4E00 && c <= 0x9FFF;
-    }
 
     /**
-     * 去除行首列表标记
+     * 段落切分流程中的二级兜底：当一级（句末标点切分）产出的句子仍然超过 MAX_SEGMENT_LEN 时，
+     * 用它在句内继续切，保证每个输出片段不超过 MAX_SEGMENT_LEN 个 UTF-16 单元。
      *
-     * @param line 行文本
-     * @return 处理后行文本
+     * @param out      存放切分语句结果的集合
+     * @param sentence 需要进一步切分的语句
      */
-    private static String stripListMarker(String line) {
-        Matcher m = LIST_MARKER.matcher(line);
-        if (m.find()) {
-            return line.substring(m.end()).trim();
-        }
-        return line;
-    }
-
-    // ===================== 二级：超长兜底（迭代，含空串与代理对保护） =====================
-
-    private static void addWithFallback(List<String> out, String segment) {
-        String rest = segment;
-        while (rest != null && !rest.isEmpty()) {
+    private static void addWithFallback(List<String> out, String sentence) {
+        String rest = sentence;
+        while (StringUtils.isNotEmpty(rest)) {
             if (rest.length() <= MAX_SEGMENT_LEN) {
                 String tail = rest.trim();
-                if (!tail.isEmpty()) {
+                if (StringUtils.isNotEmpty(tail)) {
                     // 防空串混入
                     out.add(tail);
                 }
@@ -288,16 +270,45 @@ public final class ParagraphSplitter {
             }
             int cut = findSecondaryCut(rest);
             if (cut <= 0) {
-                cut = codePointSafeIndex(rest, MAX_SEGMENT_LEN);
+                cut = StringUtils.cutPointSafeIndex(rest, MAX_SEGMENT_LEN);
+                cut = avoidSplittingWord(rest, cut);
             }
             String head = rest.substring(0, cut).trim();
-            if (!head.isEmpty()) {
+            if (StringUtils.isNotEmpty(head)) {
                 out.add(head);
             }
             rest = rest.substring(cut).trim();
         }
     }
 
+    /**
+     * 若切点落在 [A-Za-z0-9] 之间（即切断英文单词或数字），
+     * 回退到切点前最近的空白字符处（切在空白之前，保证 head/rest 都不含前后空格）。
+     * 若找不到空白，保持原切点，继续硬切。
+     */
+    private static int avoidSplittingWord(String s, int cut) {
+        if (cut <= 1 || cut >= s.length()) {
+            return cut;
+        }
+        // 切点是否危险，取决于切点“两侧”是不是都属于 [A-Za-z0-9]。
+        // 只有两侧都是字母数字，才说明切点把一个连续的单词/数字串从中间劈开了
+        if (!StringUtils.isNumberOrLetter(s.charAt(cut - 1)) || !StringUtils.isNumberOrLetter(s.charAt(cut))) {
+            return cut;
+        }
+        // 从 cut-1 向前找最近空白（ASCII 空白或 Unicode 空白，由 Character.isWhitespace 覆盖）
+        for (int i = cut - 1; i > 0; i--) {
+            if (Character.isWhitespace(s.charAt(i))) {
+                // 切在空白之前：head 不含尾部空白，rest 以空白开头（随后 trim）
+                return i;
+            }
+        }
+        return cut;
+    }
+
+    /**
+     * @param segment
+     * @return
+     */
     private static int findSecondaryCut(String segment) {
         Matcher m = SECONDARY.matcher(segment);
         int lastCut = -1;
@@ -309,18 +320,6 @@ public final class ParagraphSplitter {
             }
         }
         return lastCut;
-    }
-
-    /**
-     * 返回不超过 limit 且不切断 UTF-16 代理对的切点
-     */
-    private static int codePointSafeIndex(String s, int limit) {
-        int idx = Math.min(limit, s.length());
-        if (idx > 0 && idx < s.length() && Character.isLowSurrogate(s.charAt(idx))) {
-            // 切点落在代理对中间，回退一个单元
-            idx--;
-        }
-        return idx;
     }
 
 }
