@@ -15,14 +15,13 @@ package wang.bigbird.domain.framework.common.similarity.support.calculator.parag
 import lombok.extern.slf4j.Slf4j;
 import wang.bigbird.domain.framework.common.similarity.base.util.Utils;
 import wang.bigbird.domain.framework.common.similarity.domain.pojo.Cell;
+import wang.bigbird.domain.framework.common.similarity.domain.pojo.GreedyResult;
 import wang.bigbird.domain.framework.common.similarity.domain.pojo.MatchResult;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.ISimilarity;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.paragraph.AbstractParagraphSimilarity;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.phrase.trigram.TrigramJaccardSimilarity;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.sentence.semantic.SemanticSimilarity;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -98,8 +97,7 @@ public class LayeredAlignmentSimilarity extends AbstractParagraphSimilarity {
         }
         // 2. 精排：句子贪心最优对齐 + 句子权重 + 加权 Dice
         List<Cell> cells = Utils.buildPositiveScoreCells(targetSentences, candidateSentences, sentenceSimilarity);
-
-        MatchResult matchResult = optimalAlign(targetSentences, candidateSentences);
+        MatchResult matchResult = greedyMatch(cells, targetSentences.size(), candidateSentences.size());
         // 3. 结构分：候选句匹配位置的相邻逆序归一化
         double structSim = Utils.calculateOrderSimilarity(matchResult.getCandidateToTarget());
         // 4. 融合
@@ -124,51 +122,24 @@ public class LayeredAlignmentSimilarity extends AbstractParagraphSimilarity {
      * 构建 n×m 句子相似度矩阵，按分数降序选择，每个句子最多匹配一次；
      * 加权 Dice 归一化，缓解句数不对齐。
      */
-    private MatchResult optimalAlign(List<String> target, List<String> candidate) {
-        // 构建相似度矩阵
-        int n = target.size();
-        int m = candidate.size();
-        List<Cell> cells = new ArrayList<>(n * m);
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < m; j++) {
-                double s = sentenceSimilarity.calculate(target.get(i), candidate.get(j));
-                if (s > 0D) {
-                    cells.add(new Cell(i, j, s));
-                }
-            }
-        }
-        // 分数降序；同分按行列升序，保证结果确定
-        cells.sort(Comparator
-                .comparingDouble(Cell::getScore).reversed()
-                .thenComparingInt(Cell::getRow)
-                .thenComparingInt(Cell::getCol));
-        double[] wTarget = computeWeights(n);
-        double[] wCandidate = computeWeights(m);
-        // 初始化匹配状态
-        boolean[] usedTarget = new boolean[n];
-        boolean[] usedCandidate = new boolean[m];
-        // candidateToTarget[j] = i + 1 表示候选第 j 句匹配到目标第 i 句；0 表示不参与结构分
-        int[] candidateToTarget = new int[m];
-        double weightedSum = 0D;
-        for (Cell cell : cells) {
-            if (usedTarget[cell.getRow()] || usedCandidate[cell.getCol()]) {
-                continue;
-            }
-            usedTarget[cell.getRow()] = true;
-            usedCandidate[cell.getCol()] = true;
-            // 累加加权分数
-            weightedSum += cell.getScore()
-                    * wTarget[cell.getRow()]
-                    * wCandidate[cell.getCol()];
-            // 只有 score >= 0.5 的匹配才写入 candidateToTarget，低于阈值的匹配视为噪声，不参与句序结构分。
-            if (cell.getScore() >= STRUCT_MATCH_THRESHOLD) {
-                candidateToTarget[cell.getCol()] = cell.getRow() + 1;
-            }
-        }
+    private MatchResult greedyMatch(List<Cell> cells, int targetSize, int candidateSize) {
+        double[] wTarget = computeWeights(targetSize);
+        double[] wCandidate = computeWeights(candidateSize);
+        GreedyResult result = Utils.greedySelect(
+                cells,
+                targetSize,
+                candidateSize,
+                STRUCT_MATCH_THRESHOLD,
+                cell -> cell.getScore()
+                        * wTarget[cell.getRow()]
+                        * wCandidate[cell.getCol()]
+        );
         double denominator = sum(wTarget) + sum(wCandidate);
         // 分子里的 2 对应标准 Dice 里的 2
-        double weightedDice = denominator == 0D ? 0D : 2D * weightedSum / denominator;
-        return new MatchResult(weightedDice, candidateToTarget);
+        double weightedDice = denominator == 0D
+                ? 0D
+                : 2D * result.getAccumulatedScore() / denominator;
+        return new MatchResult(weightedDice, result.getCandidateToTarget());
     }
 
     private static double sum(double[] values) {

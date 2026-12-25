@@ -17,6 +17,7 @@ import com.hankcs.hanlp.seg.common.Term;
 import lombok.extern.slf4j.Slf4j;
 import wang.bigbird.domain.framework.common.similarity.config.property.SimilarityProperties;
 import wang.bigbird.domain.framework.common.similarity.domain.pojo.Cell;
+import wang.bigbird.domain.framework.common.similarity.domain.pojo.GreedyResult;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.ISimilarity;
 import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
 import wang.bigbird.domain.framework.core.base.tool.Coder;
@@ -27,6 +28,7 @@ import wang.bigbird.domain.framework.core.base.util.event.TraverseEvent;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.function.ToDoubleFunction;
 
 /**
  * 相似度计算辅助通用工具
@@ -217,17 +219,63 @@ public class Utils {
      * @param similarity 相似度计算器
      * @return 正分文本对集合
      */
-    public static List<Cell> buildPositiveScoreCells(String[] targets, String[] candidates, ISimilarity similarity) {
+    public static List<Cell> buildPositiveScoreCells(List<String> targets, List<String> candidates, ISimilarity similarity) {
         List<Cell> cells = new ArrayList<>();
-        for (int i = 0; i < targets.length; i++) {
-            for (int j = 0; j < candidates.length; j++) {
-                double score = similarity.calculate(targets[i], candidates[j]);
+        for (int i = 0; i < targets.size(); i++) {
+            for (int j = 0; j < candidates.size(); j++) {
+                double score = similarity.calculate(targets.get(i), candidates.get(j));
                 if (score > 0D) {
                     cells.add(new Cell(i, j, score));
                 }
             }
         }
         return cells;
+    }
+
+    /**
+     * 通用贪心匹配选择
+     *
+     * @param cells            候选匹配单元，按 score 降序、row 升序、col 升序处理
+     * @param targetSize       target 侧数量
+     * @param candidateSize    candidate 侧数量
+     * @param mappingThreshold 只有 score >= 该阈值才写入 candidateToTarget
+     * @param scoreContributor 选中某个 Cell 时，对累计分数的贡献计算方式
+     */
+    public static GreedyResult greedySelect(
+            List<Cell> cells,
+            int targetSize,
+            int candidateSize,
+            double mappingThreshold,
+            ToDoubleFunction<Cell> scoreContributor) {
+        // 分数降序；同分按行列升序，保证结果确定
+        cells.sort(Comparator
+                .comparingDouble(Cell::getScore).reversed()
+                .thenComparingInt(Cell::getRow)
+                .thenComparingInt(Cell::getCol));
+        boolean[] usedTarget = new boolean[targetSize];
+        boolean[] usedCandidate = new boolean[candidateSize];
+        // candidateToTarget[j] = i + 1 表示 candidate 第 j 个元素匹配到 target 第 i 个元素；
+        // 0 表示未匹配，或匹配分数低于 mappingThreshold，不参与后续结构分。
+        int[] candidateToTarget = new int[candidateSize];
+        double accumulatedScore = 0D;
+        for (Cell cell : cells) {
+            int row = cell.getRow();
+            int col = cell.getCol();
+            if (usedTarget[row] || usedCandidate[col]) {
+                continue;
+            }
+            usedTarget[row] = true;
+            usedCandidate[col] = true;
+            // 累计分数由调用方决定：原始分、加权分等
+            accumulatedScore += scoreContributor.applyAsDouble(cell);
+            // 映射写入阈值由调用方决定
+            if (cell.getScore() >= mappingThreshold) {
+                // 数组下标 j：候选文本 candidate 第 j 个文本；
+                // 数组值 i + 1：该词匹配到目标句 target 第 i 个词（从 1 开始编号）；
+                candidateToTarget[col] = row + 1;
+            }
+        }
+        return new GreedyResult(accumulatedScore, candidateToTarget);
     }
 
 }

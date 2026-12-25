@@ -15,12 +15,12 @@ package wang.bigbird.domain.framework.common.similarity.support.calculator.sente
 import lombok.extern.slf4j.Slf4j;
 import wang.bigbird.domain.framework.common.similarity.base.util.Utils;
 import wang.bigbird.domain.framework.common.similarity.domain.pojo.Cell;
+import wang.bigbird.domain.framework.common.similarity.domain.pojo.GreedyResult;
 import wang.bigbird.domain.framework.common.similarity.domain.pojo.MatchResult;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.ISimilarity;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.sentence.AbstractSentenceSimilarity;
 import wang.bigbird.domain.framework.common.similarity.support.calculator.word.hownet.concept.ConceptSimilarity;
 
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -66,11 +66,11 @@ public class SemanticSimilarity extends AbstractSentenceSimilarity {
     }
 
     @Override
-    protected double doCalculateSentence(String[] targetWords, String[] candidateWords) {
+    protected double doCalculateSentence(List<String> targetWords, List<String> candidateWords) {
         List<Cell> cells = Utils.buildPositiveScoreCells(targetWords, candidateWords, wordSimilarity);
-        MatchResult matchResult = greedyMatch(cells, targetWords.length, candidateWords.length);
+        MatchResult matchResult = greedyMatch(cells, targetWords.size(), candidateWords.size());
         double wordSim = 2D * matchResult.getTotalScore()
-                / (targetWords.length + candidateWords.length);
+                / (targetWords.size() + candidateWords.size());
         double ordSim = Utils.calculateOrderSimilarity(matchResult.getCandidateToTarget());
         log.debug("wordSim ==> {}, ordSim ==> {}", wordSim, ordSim);
         return WORD_WEIGHT * wordSim + ORDER_WEIGHT * ordSim;
@@ -83,33 +83,14 @@ public class SemanticSimilarity extends AbstractSentenceSimilarity {
      * 同时按行、列升序，保持与原实现“每轮扫描取第一个最大值”的语义一致。
      */
     private MatchResult greedyMatch(List<Cell> cells, int targetSize, int candidateSize) {
-        cells.sort(
-                Comparator.comparingDouble(Cell::getScore)
-                        .reversed()
-                        .thenComparingInt(Cell::getRow)
-                        .thenComparingInt(Cell::getCol)
+        GreedyResult result = Utils.greedySelect(
+                cells,
+                targetSize,
+                candidateSize,
+                ORDER_MATCH_THRESHOLD,
+                Cell::getScore
         );
-        boolean[] usedTarget = new boolean[targetSize];
-        boolean[] usedCandidate = new boolean[candidateSize];
-        // candidateToTarget[j] = i + 1 表示 candidate 第 j 个词匹配到 target 第 i 个词；
-        // 0 表示未参与词序计算。
-        int[] candidateToTarget = new int[candidateSize];
-        double totalScore = 0D;
-        for (Cell cell : cells) {
-            if (usedTarget[cell.getRow()] || usedCandidate[cell.getCol()]) {
-                continue;
-            }
-            usedTarget[cell.getRow()] = true;
-            usedCandidate[cell.getCol()] = true;
-            totalScore += cell.getScore();
-            if (cell.getScore() >= ORDER_MATCH_THRESHOLD) {
-                // 数组下标 j：候选句 candidate 第 j 个词；
-                // 数组值 i + 1：该词匹配到目标句 target 第 i 个词（从 1 开始编号）；
-                // 值为 0：该候选词没有匹配，或匹配分数低于 ORDER_MATCH_THRESHOLD = 0.6，不参与词序计算。
-                candidateToTarget[cell.getCol()] = cell.getRow() + 1;
-            }
-        }
-        return new MatchResult(totalScore, candidateToTarget);
+        return new MatchResult(result.getAccumulatedScore(), result.getCandidateToTarget());
     }
 
 }

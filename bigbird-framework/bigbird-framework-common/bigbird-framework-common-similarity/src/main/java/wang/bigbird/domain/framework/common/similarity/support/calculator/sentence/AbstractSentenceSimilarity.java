@@ -32,7 +32,7 @@ public abstract class AbstractSentenceSimilarity extends AbstractSimilarity {
         if (targetWords.size() == 0 || candidateWords.size() == 0) {
             return 0D;
         }
-        return doCalculateSentence(targetWords.toArray(new String[targetWords.size()]), candidateWords.toArray(new String[candidateWords.size()]));
+        return doCalculateSentence(targetWords, candidateWords);
     }
 
     /**
@@ -42,6 +42,6 @@ public abstract class AbstractSentenceSimilarity extends AbstractSimilarity {
      * @param candidateWords 候选语句分词集
      * @return 相似度值
      */
-    protected abstract double doCalculateSentence(String[] targetWords, String[] candidateWords);
+    protected abstract double doCalculateSentence(List<String> targetWords, List<String> candidateWords);
 
 }
