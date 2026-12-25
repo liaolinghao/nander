@@ -1515,6 +1515,16 @@ public class StringUtils {
     }
 
     /**
+     * 判断字符是否是汉字
+     *
+     * @param c 字符
+     * @return 是否是汉字
+     */
+    public static boolean isChinese(char c) {
+        return c >= 0x4E00 && c <= 0x9FFF;
+    }
+
+    /**
      * 判断字符串是否是IP地址
      *
      * @param ip 待判断IP字符串
