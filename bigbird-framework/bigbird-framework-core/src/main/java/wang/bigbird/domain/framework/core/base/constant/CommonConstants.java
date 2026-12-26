@@ -68,6 +68,11 @@ public class CommonConstants {
     public static final String HTML_LT = "&lt;";
     public static final String HTML_GT = "&gt;";
 
+    public static final String OPEN_BRACKETS = "（(【[〔{《「『";
+    public static final String CLOSE_BRACKETS = "）)】]〕}》」』";
+    public static final String OPEN_QUOTES = "“‘";
+    public static final String CLOSE_QUOTES = "”’";
+
     public static final String ENC = "ENC";
 
     public static final String IGNORE = "ignore";

@@ -13,6 +13,7 @@
 package wang.bigbird.domain.framework.common.similarity.base.tool;
 
 import lombok.extern.slf4j.Slf4j;
+import wang.bigbird.domain.framework.core.base.constant.CommonConstants;
 import wang.bigbird.domain.framework.core.base.util.StringUtils;
 
 import java.util.*;
@@ -38,22 +39,50 @@ public final class ParagraphSplitter {
     private static final Pattern LINE_BREAK = Pattern.compile("[\\r\\n]+");
 
     /**
-     * 句末标点
+     * 句末标点：中文句号/叹号/问号、英文叹号/问号、省略号
      */
-    private static final String END = "。！？!?….";
+    public static final String SENTENCE_END_PUNCTUATION = "。！？!?…";
 
     /**
-     * 英文缩写白名单（含内部点的写法，取词逻辑已修正可命中）
+     * 英文缩写白名单（含内部点的写法）
      */
     private static final Set<String> ABBREVIATIONS = new HashSet<>(Arrays.asList(
-            "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs", "etc",
-            "e.g", "i.e", "u.s", "u.k", "a.m", "p.m", "no", "fig", "al", "eg", "ie"));
+            // 称谓
+            "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st",
+            "capt", "sgt", "col", "lt", "gov", "pres", "supt",
+            // 学位（无点形式；带点形式由 ACRONYM_PATTERN 覆盖）
+            "phd", "md", "ba", "ma", "bsc", "msc", "mba", "esq",
+            // 拉丁/学术
+            "etc", "vs", "viz", "cf", "al", "ibid", "eg", "ie",
+            // 出版/引用
+            "fig", "figs", "vol", "vols", "no", "nos", "pp",
+            "ed", "eds", "chap", "para", "approx",
+            // 机构/商业
+            "inc", "ltd", "corp", "llc", "plc", "bros",
+            "dept", "univ", "intl", "natl",
+            // 地址
+            "ave", "blvd", "rd", "apt", "mt", "ft"));
 
-    private static final String OPEN_BRACKETS = "（(【[〔{《「『";
-    private static final String CLOSE_BRACKETS = "）)】]〕}》」』";
+    /**
+     * dotted 缩写模式：字母段(1~3).字母段(1~3)...
+     * 覆盖 e.g / i.e / u.s / a.m / p.m / ph.d / u.s.a / n.b 等任意带点缩写；
+     * 段长限 1~3，避免误保护 example.com 之类域名前缀。
+     */
+    private static final Pattern ACRONYM_PATTERN =
+            Pattern.compile("[a-z]{1,3}(\\.[a-z]{1,3})+");
 
-    private static final String OPEN_QUOTES = "“‘";
-    private static final String CLOSE_QUOTES = "”’";
+    /**
+     * URL / 邮箱 / 裸域名识别（在提取出的 token 内匹配）：
+     * 1. 带协议或 www 前缀的 URL；
+     * 2. 邮箱；
+     * 3. 裸域名（常见 TLD 白名单，尾部加边界防止 example.common 误匹配 com）。
+     * TLD 列表按语料实际分布增删。
+     */
+    private static final Pattern URL_PATTERN = Pattern.compile(
+            "(?:https?://|www\\.)[a-z0-9\\-._~:/?#@!$&*+,;=%]+"
+                    + "|[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}"
+                    + "|(?:[a-z0-9-]+\\.)+(?:com|cn|net|org|edu|gov|io|co|cc|top|xyz|info|biz|me|tv|vip|site|online|tech|club|shop|app|dev|ai|uk|jp|de|fr|ru|us|hk|tw|sg|au|ca|kr|in|it|es|nl|se|ch|br|mx|nz|za)(?![a-z0-9-])",
+            Pattern.CASE_INSENSITIVE);
 
     /**
      * 二级兜底切分长度上限
@@ -117,18 +146,18 @@ public final class ParagraphSplitter {
                 i++;
                 continue;
             }
-            // 吞并紧随其后的连续句末标点与闭合符号（。！” 等整体归前句）
+            // 吞并紧随其后的连续句末标点与闭合符号
             int end = i + 1;
             while (end < n) {
                 char nc = line.charAt(end);
-                if (END.indexOf(nc) >= 0 || isClosing(nc)) {
+                if (SENTENCE_END_PUNCTUATION.indexOf(nc) >= 0 || CommonConstants.DOT.indexOf(nc) >= 0 || isClosing(nc)) {
                     end++;
                 } else {
                     break;
                 }
             }
             String sentence = line.substring(start, end).trim();
-            if (!sentence.isEmpty()) {
+            if (StringUtils.isNotBlank(sentence)) {
                 out.add(sentence);
             }
             start = end;
@@ -136,7 +165,7 @@ public final class ParagraphSplitter {
         }
         if (start < n) {
             String tail = line.substring(start).trim();
-            if (!tail.isEmpty()) {
+            if (StringUtils.isNotBlank(tail)) {
                 out.add(tail);
             }
         }
@@ -144,32 +173,40 @@ public final class ParagraphSplitter {
     }
 
     /**
-     * 预计算每个位置“处理完该字符后”的成对符号深度。
-     * 深度只由开/闭括号与引号决定，与切分跳转无关，后续判断稳定可靠。
+     * 预先算出字符串里每个位置“正处于几层括号 / 引号包裹之中”，为后续分句提供“这里能不能切“的依据。
+     * 它是分句器的防误切基础设施
+     * 分句时如果只看句号、问号、叹号，会把成对符号内部的句子切碎：
+     * 他说（今天下雨。明天放晴。）所以改期了。
+     * 正确切分应该只有一处 ——"所以改期了。"之后。
+     * 括号里的 "今天下雨。" 是引语或者补充说明的一部分，不能独立成句。
+     * 该方法就是用来识别 "这个句号是否在括号或者引号里面的。
+     *
+     * @param s 待计算字符串
+     * @return 处理完的第 k 个字符之后，当前未闭合的开符号还有几层，后续分句逻辑只需一条规则：`depthAfter[k] == 0` 处的句末标点才是候选切点。
      */
     private static int[] computeDepths(String s) {
         int n = s.length();
         int[] depthAfter = new int[n];
         int d = 0;
-        boolean inDquote = false;
+        boolean isOpenQuote = false;
         for (int k = 0; k < n; k++) {
             char c = s.charAt(k);
-            if (OPEN_BRACKETS.indexOf(c) >= 0 || OPEN_QUOTES.indexOf(c) >= 0) {
+            if (CommonConstants.OPEN_BRACKETS.indexOf(c) >= 0 || CommonConstants.OPEN_QUOTES.indexOf(c) >= 0) {
                 d++;
-            } else if (CLOSE_BRACKETS.indexOf(c) >= 0 || CLOSE_QUOTES.indexOf(c) >= 0) {
+            } else if (CommonConstants.CLOSE_BRACKETS.indexOf(c) >= 0 || CommonConstants.CLOSE_QUOTES.indexOf(c) >= 0) {
                 if (d > 0) {
                     d--;
                 }
-            } else if (c == '"') {
+            } else if (CommonConstants.DOUBLE_QUOTES.indexOf(c) >= 0) {
                 // 英文直引号同字符，用奇偶切换
-                if (inDquote) {
+                if (isOpenQuote) {
                     if (d > 0) {
                         d--;
                     }
-                    inDquote = false;
+                    isOpenQuote = false;
                 } else {
                     d++;
-                    inDquote = true;
+                    isOpenQuote = true;
                 }
             }
             depthAfter[k] = d;
@@ -179,74 +216,138 @@ public final class ParagraphSplitter {
 
     /**
      * 判断某字符是否可能构成一级句末边界
+     *
+     * @param c    字符
+     * @param text 包含字符的文本
+     * @param i    字符在文本中的索引位置
+     * @return 字符是否可能构成一级句末边界
      */
     private static boolean isEndCandidate(char c, String text, int i) {
-        if (c == '。' || c == '！' || c == '？' || c == '!' || c == '?' || c == '…') {
+        if (SENTENCE_END_PUNCTUATION.indexOf(c) >= 0) {
             return true;
         }
-        if (c == '.') {
+        if (CommonConstants.DOT.indexOf(c) >= 0) {
             if (isProtectedDot(text, i)) {
-                // 缩写/小数/编号内的点
                 return false;
             }
-            if (i + 1 < text.length()) {
-                char nx = text.charAt(i + 1);
-                if (!Character.isWhitespace(nx) && !isClosing(nx)) {
-                    // 点后非空白/非闭合，不是句末
-                    return false;
-                }
-                // 数字 + 点 + 空白 + 中文：视为“第3. 条”类编号，不切
-                char prev = i > 0 ? text.charAt(i - 1) : 0;
-                if (Character.isDigit(prev) && Character.isWhitespace(nx)) {
-                    int k = i + 1;
-                    while (k < text.length() && Character.isWhitespace(text.charAt(k))) {
-                        k++;
-                    }
-                    if (k < text.length() && StringUtils.isChinese(text.charAt(k))) {
-                        return false;
-                    }
-                }
+            // 句末英文点：位于文末，或点后是空白/闭合符号
+            if (i + 1 >= text.length()) {
+                return true;
             }
-            return true;
+            char nx = text.charAt(i + 1);
+            return Character.isWhitespace(nx) || isClosing(nx);
         }
         return false;
     }
 
     /**
      * 判断英文句点是否受保护（不切）。
-     * 已由“点后必须是空白/闭合”排除小数与 URL，这里处理：
-     * 1. 白名单缩写（取词支持内部点，e.g./U.S. 可命中）；
-     * 2. 缩写链（前前字符是 '.'，如 U.S.A. 的末尾点）。
+     * 处理范围（按优先级）：
+     * 1. 英文省略号：属于连续点串（.. 或 ...）的点；
+     * 2. 小数点 / 版本号：点两侧均为数字（3.14 / 1.2.3 / v1.2）；
+     * 3. URL / 邮箱 / 裸域名内部的点（example.com / john.doe@qq.com / https://a.b/c）；
+     * 仅保护链接内部的点，链接后兼作句号的尾点仍放行切分；
+     * 4. 白名单缩写、dotted 模式缩写（e.g. / U.S.A.）、单字母人名缩写（J. K.，排除 I/A）、
+     * 缩写链兜底（前前字符是点且紧邻大写字母）。
+     * 已知取舍：
+     * - no./st. 等同形普通词句末点会被保护（漏切），由超长兜底强切救回；
+     * - URL 后无空格直接接英文句子时（example.com/path.Next），尾点可能被 URL 吞掉（漏切）。
+     *
+     * @param text     原始文本
+     * @param dotIndex 英文句点索引位置
+     * @return 是否是受保护的英文句点
      */
     private static boolean isProtectedDot(String text, int dotIndex) {
-        int prevIdx = dotIndex - 1;
-        if (prevIdx < 0) {
-            return false;
-        }
-        char prev = text.charAt(prevIdx);
-
-        int start = prevIdx;
-        while (start >= 0
-                && (Character.isLetter(text.charAt(start)) || text.charAt(start) == '.')) {
-            start--;
-        }
-        String word = text.substring(start + 1, dotIndex).toLowerCase();
-        if (!word.isEmpty() && ABBREVIATIONS.contains(word)) {
+        // 0 是 "惰性" 哨兵值
+        char prev = dotIndex > 0 ? text.charAt(dotIndex - 1) : 0;
+        char next = dotIndex + 1 < text.length() ? text.charAt(dotIndex + 1) : 0;
+        // 1. 省略号：与前后任一点相连即为点串成员（etc.. 的后续点也在此受保护）
+        if (CommonConstants.DOT.indexOf(prev) >= 0 || CommonConstants.DOT.indexOf(next) >= 0) {
             return true;
         }
+        // 2. 小数点 / 版本号：两侧均为数字（3.14 / 1.2.3 / v1.2 的内部点）
+        if (StringUtils.isDigit(prev) && StringUtils.isDigit(next)) {
+            return true;
+        }
+        // 3. URL / 邮箱 / 域名内部的点：两侧须为字母或数字（排除尾点兼句号的情形）
+        if (StringUtils.isLetterOrDigit(prev)
+                && StringUtils.isLetterOrDigit(next)
+                && isInsideUrlOrEmail(text, dotIndex)) {
+            return true;
+        }
+        // 4. 点前非英文字母：数字（小数）、点（省略号）、中文等，不属缩写保护范围，提前短路
+        if (!StringUtils.isLetter(prev)) {
+            return false;
+        }
+        // 向前取词：只认 ASCII 字母和点，遇中文/空格/数字即停
+        int start = dotIndex - 1;
+        while (start >= 0
+                && (StringUtils.isLetter(text.charAt(start)) || CommonConstants.DOT.indexOf(text.charAt(start)) >= 0)) {
+            start--;
+        }
+        String word = text.substring(start + 1, dotIndex).toLowerCase(Locale.ROOT);
+        // 剥离尾部残留点（etc.. 连续点场景取词会带尾点）
+        while (!word.isEmpty() && CommonConstants.DOT.indexOf(word.charAt(word.length() - 1)) >= 0) {
+            word = word.substring(0, word.length() - 1);
+        }
+        if (word.isEmpty()) {
+            return false;
+        }
+        // 5. 单字母人名缩写：J. / K.（排除 So am I. 的 I 和冠词 A）
+        if (word.length() == 1 && Character.isUpperCase(prev)
+                && !"i".equals(word) && !"a".equals(word)
+                && (start < 0 || !StringUtils.isLetter(text.charAt(start)))) {
+            return true;
+        }
+        // 6. 白名单 + dotted 模式
+        if (ABBREVIATIONS.contains(word) || ACRONYM_PATTERN.matcher(word).matches()) {
+            return true;
+        }
+        // 7. 缩写链兜底：前前字符是点且紧邻大写字母（如 ABCD.X. 模式外长段链）
+        return Character.isUpperCase(prev) && dotIndex >= 2
+                && CommonConstants.DOT.indexOf(text.charAt(dotIndex - 2)) >= 0;
+    }
 
-        if (Character.isUpperCase(prev)) {
-            char prevPrev = dotIndex >= 2 ? text.charAt(dotIndex - 2) : 0;
-            if (prevPrev == '.') {
-                // U.S.A. 之类缩写链
+    /**
+     * 判断 dotIndex 是否位于 URL / 邮箱 / 域名匹配区的内部（不含匹配区末尾字符）。
+     * 先向两侧提取 URL token（遇空白/中文即停），再在 token 内做正则定位，
+     * 通过绝对偏移换算确保只保护链接内部的点。
+     *
+     * @param text     原始文本
+     * @param dotIndex 英文句点索引位置
+     * @return 是否位于 URL / 邮箱 / 域名匹配区的内部
+     */
+    private static boolean isInsideUrlOrEmail(String text, int dotIndex) {
+        int left = dotIndex;
+        while (left > 0 && StringUtils.isUrlTokenChar(text.charAt(left - 1))) {
+            left--;
+        }
+        int right = dotIndex;
+        int n = text.length();
+        while (right < n && StringUtils.isUrlTokenChar(text.charAt(right))) {
+            right++;
+        }
+        String token = text.substring(left, right);
+        Matcher m = URL_PATTERN.matcher(token);
+        while (m.find()) {
+            int absStart = left + m.start();
+            int absEnd = left + m.end();
+            // 点在匹配区内部（不是最后一个字符）才保护：example.com. 的尾点不落入任何匹配区内部
+            if (dotIndex > absStart && dotIndex < absEnd - 1) {
                 return true;
             }
         }
         return false;
     }
 
+    /**
+     * 判断是否为闭合结尾符
+     *
+     * @param c 字符
+     * @return 是否为闭合结尾符
+     */
     private static boolean isClosing(char c) {
-        return CLOSE_BRACKETS.indexOf(c) >= 0 || CLOSE_QUOTES.indexOf(c) >= 0 || c == '"';
+        return CommonConstants.CLOSE_BRACKETS.indexOf(c) >= 0 || CommonConstants.CLOSE_QUOTES.indexOf(c) >= 0 || CommonConstants.DOUBLE_QUOTES.indexOf(c) >= 0;
     }
 
 
@@ -292,7 +393,7 @@ public final class ParagraphSplitter {
         }
         // 切点是否危险，取决于切点“两侧”是不是都属于 [A-Za-z0-9]。
         // 只有两侧都是字母数字，才说明切点把一个连续的单词/数字串从中间劈开了
-        if (!StringUtils.isNumberOrLetter(s.charAt(cut - 1)) || !StringUtils.isNumberOrLetter(s.charAt(cut))) {
+        if (!StringUtils.isLetterOrDigit(s.charAt(cut - 1)) || !StringUtils.isLetterOrDigit(s.charAt(cut))) {
             return cut;
         }
         // 从 cut-1 向前找最近空白（ASCII 空白或 Unicode 空白，由 Character.isWhitespace 覆盖）

@@ -991,7 +991,7 @@ public class StringUtils {
     private static void validateLocalePart(String localePart) {
         for (int i = 0; i < localePart.length(); i++) {
             char ch = localePart.charAt(i);
-            if (ch != ' ' && ch != '_' && ch != '-' && ch != '#' && !Character.isLetterOrDigit(ch)) {
+            if (ch != ' ' && ch != '_' && ch != '-' && ch != '#' && !isLetterOrDigit(ch)) {
                 throw new IllegalArgumentException(
                         "Locale part \"" + localePart + "\" contains invalid characters");
             }
@@ -1545,9 +1545,40 @@ public class StringUtils {
      * @param c 字符
      * @return 是否为数字或者字母
      */
-    public static boolean isNumberOrLetter(char c) {
+    public static boolean isLetterOrDigit(char c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z')
                 || (c >= 'A' && c <= 'Z');
+    }
+
+    /**
+     * 判断字符是否为数字
+     *
+     * @param c 字符
+     * @return 是否为数字
+     */
+    public static boolean isDigit(char c) {
+        return c >= '0' && c <= '9';
+    }
+
+    /**
+     * 判断字符是否为字母
+     *
+     * @param c 字符
+     * @return 是否为字母
+     */
+    public static boolean isLetter(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    /**
+     * URL token 允许出现的字符：字母数字及 URL 合法符号
+     *
+     * @param c 字符
+     * @return 是否为 URL token 允许出现的字符
+     */
+    public static boolean isUrlTokenChar(char c) {
+        return isLetterOrDigit(c)
+                || "-._~:/?#@!$&*+,;=%".indexOf(c) >= 0;
     }
 
     /**
@@ -1924,7 +1955,7 @@ public class StringUtils {
             return false;
         }
         char firstChar = str.charAt(0);
-        return Character.isLetter(firstChar);
+        return isLetter(firstChar);
     }
 
     /**
@@ -1938,7 +1969,7 @@ public class StringUtils {
             return false;
         }
         char firstChar = str.charAt(0);
-        return Character.isDigit(firstChar);
+        return isDigit(firstChar);
     }
 
     /**
@@ -2118,7 +2149,7 @@ public class StringUtils {
                 char current = str.charAt(i);
                 char prev = str.charAt(i - 1);
                 // 检查当前字符和前一个字符是否都是字母
-                if (Character.isLetter(current) && Character.isLetter(prev)) {
+                if (isLetter(current) && isLetter(prev)) {
                     // 转换为小写后检查是否连续（如 'b' - 'a' = 1）
                     int diff = current - prev;
                     if ((isAscending && diff == 1) || (!isAscending && diff == -1)) {
